@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0B1120" />
+  <title>ICPS SpA | Salida y Llegada a Faena - DPS Software</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icono-icps.png" />
   <link rel="apple-touch-icon" href="icono-icps.png" />
-  <title>ICPS SpA | Salida y Llegada a Faena - DPS Software</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
@@ -41,14 +41,13 @@
       background: rgba(17, 24, 39, 0.94);
       border: 1px solid #1F2937;
     }
-    input, textarea, select {
+    input, select, textarea {
       color-scheme: dark;
     }
   </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between max-w-md mx-auto w-full">
 
-  <!-- ==================== ENCABEZADO ==================== -->
   <header class="sticky top-0 z-30 bg-icps-dark/95 backdrop-blur border-b border-gray-800 px-4 py-3 flex items-center justify-between gap-2">
     <div class="flex items-center gap-2.5 min-w-0">
       <a href="index.html" class="bg-white/95 rounded-lg px-2 py-1 shrink-0">
@@ -56,7 +55,7 @@
       </a>
       <div class="min-w-0">
         <div class="flex items-center gap-1.5">
-          <span class="text-[10px] px-2 py-0.5 rounded-full bg-icps-cyan/15 text-icps-cyan border border-icps-cyan/30 font-semibold">FAENA / TERRENO</span>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-icps-cyan/15 text-icps-cyan border border-icps-cyan/30 font-semibold">BITÁCORA FAENA</span>
         </div>
         <p id="header-user-name" class="text-xs text-gray-300 font-medium truncate mt-0.5"></p>
       </div>
@@ -70,7 +69,6 @@
 
   <main class="p-4 space-y-4 flex-1">
 
-    <!-- Reloj Chile -->
     <div class="glass-card rounded-xl px-3.5 py-2 flex items-center justify-between text-xs">
       <span class="text-gray-400 flex items-center gap-1.5">
         <span class="w-2 h-2 rounded-full bg-icps-green animate-pulse"></span>
@@ -79,167 +77,161 @@
       <span id="live-clock" class="font-mono font-semibold text-icps-cyan">--/--/---- --:--:--</span>
     </div>
 
-    <!-- ==================== VISTA 1: REGISTRAR SALIDA DE BASE ==================== -->
-    <section id="vista-salida" class="hidden space-y-4">
-      <form id="form-salida" class="glass-card rounded-2xl p-4 space-y-4">
-        <div>
-          <h1 class="text-lg font-extrabold text-white">Salida a Faena y Asistencia</h1>
-          <p class="text-xs text-gray-400">Registra vehículo, destino, acompañantes (opcional) y coordenada de salida</p>
-        </div>
+    <!-- ==================== SIN VIAJE ABIERTO: FORMULARIO DE SALIDA ==================== -->
+    <section id="seccion-salida" class="hidden glass-card rounded-2xl p-4 space-y-4">
+      <div>
+        <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-icps-cyan/20 text-icps-cyan">Paso 1 · Inicio de Viaje</span>
+        <h1 class="text-lg font-extrabold text-white mt-1">Registrar Salida a Faena</h1>
+        <p class="text-xs text-gray-400">Completa vehículo, destino, kilometraje inicial y cuadrilla</p>
+      </div>
 
-        <!-- Patente Vehículo con sugerencia y vista previa -->
-        <div class="space-y-2">
+      <form id="form-salida" class="space-y-4">
+        <div class="space-y-1.5">
           <div class="flex items-center justify-between">
             <label class="block text-xs font-semibold text-gray-300 uppercase">Patente Vehículo</label>
             <span id="contador-vehiculos-catalogo" class="text-[11px] text-gray-400"></span>
           </div>
           <input id="salida-patente" type="text" maxlength="7" list="lista-vehiculos-patente"
-            autocomplete="off" placeholder="Escribe o selecciona patente (Ej: ABCD-12)" required
-            class="w-full px-3.5 py-3 rounded-xl bg-gray-900 border border-gray-700 text-white uppercase font-mono tracking-wider focus:outline-none focus:border-icps-cyan" />
+            autocomplete="off" required placeholder="Ej: KLPW-45"
+            class="w-full px-3.5 py-3 rounded-xl bg-gray-900 border border-gray-700 text-white uppercase font-mono text-base tracking-wider focus:outline-none focus:border-icps-cyan" />
           <datalist id="lista-vehiculos-patente"></datalist>
-
-          <div class="bg-gray-900/80 border border-gray-800 rounded-xl px-3 py-2">
-            <p class="text-[10px] uppercase text-gray-400">Vehículo detectado</p>
-            <p id="detalle-vehiculo-preview" class="text-xs font-bold text-icps-cyan truncate">Sin selección</p>
-          </div>
+          <p id="detalle-vehiculo-preview" class="text-[11px] text-gray-400 truncate">Escribe o selecciona una patente de la flota</p>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Destino / Sector</label>
-            <input id="salida-destino" type="text" placeholder="Ej: Villarrica / Ruta" required
-              class="w-full px-3.5 py-3 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-icps-cyan" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Km Salida</label>
-            <input id="salida-km" type="number" step="0.1" min="0" placeholder="Ej: 124500"
-              class="w-full px-3.5 py-3 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-icps-cyan" />
-          </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Destino / Sector / Faena</label>
+          <input id="salida-destino" type="text" required placeholder="Ej: Sector Queule / Planta Temuco"
+            class="w-full px-3.5 py-3 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-icps-cyan" />
         </div>
 
-        <!-- Cuadrilla / Acompañantes con RUT validado + autocompletado + nombre visible -->
-        <div class="border-t border-gray-800 pt-3 space-y-2.5">
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Km Salida</label>
+          <input id="salida-km" type="number" step="1" min="0" required placeholder="Ej: 124500"
+            class="w-full px-3.5 py-3 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-icps-cyan" />
+        </div>
+
+        <div class="space-y-2">
           <div class="flex items-center justify-between">
-            <label class="block text-xs font-semibold text-gray-300 uppercase">Cuadrilla / Acompañantes</label>
-            <span class="text-[11px] text-gray-400">Puedes ir solo</span>
+            <label class="block text-xs font-semibold text-gray-300 uppercase">Cuadrilla en Terreno</label>
+            <span id="contador-cuadrilla" class="text-[11px] font-semibold text-icps-cyan">0 seleccionados</span>
           </div>
 
-          <div class="relative">
-            <input id="buscar-rut-cuadrilla" type="text" maxlength="12" list="lista-trabajadores-rut"
-              autocomplete="off" placeholder="Escribe o selecciona RUT (Ej: 15.432.890-4)"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-icps-cyan" />
-            <datalist id="lista-trabajadores-rut"></datalist>
+          <input id="filtro-cuadrilla" type="text" placeholder="Buscar trabajador por nombre o RUT..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-xs focus:outline-none focus:border-icps-cyan" />
+
+          <div id="lista-cuadrilla-checkboxes"
+            class="max-h-52 overflow-y-auto space-y-1.5 bg-gray-900/70 border border-gray-800 rounded-xl p-2.5">
+            <p class="text-xs text-gray-400">Cargando trabajadores...</p>
           </div>
-
-          <div class="flex items-center justify-between gap-2 bg-gray-900/80 border border-gray-800 rounded-xl px-3 py-2">
-            <div class="min-w-0">
-              <p class="text-[10px] uppercase text-gray-400">Trabajador detectado</p>
-              <p id="nombre-cuadrilla-preview" class="text-xs font-bold text-icps-cyan truncate">Sin selección</p>
-            </div>
-            <button type="button" id="btn-agregar-cuadrilla"
-              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-icps-cyan/20 text-icps-cyan border border-icps-cyan/40 hover:bg-icps-cyan/30 shrink-0">
-              + Agregar
-            </button>
-          </div>
-
-          <p id="cuadrilla-error" class="hidden text-xs text-red-400"></p>
-
-          <ul id="lista-cuadrilla-agregada" class="space-y-1.5"></ul>
-        </div>
-
-        <div class="bg-gray-900/70 border border-gray-800 rounded-xl p-3 text-xs text-gray-300 flex items-center justify-between">
-          <span>GPS de Salida:</span>
-          <span id="gps-salida-estado" class="font-semibold text-amber-300">Se captura al guardar (opcional si no hay GPS)</span>
         </div>
 
         <p id="salida-error" class="hidden text-xs text-red-400 bg-red-950/50 border border-red-800/60 rounded-lg p-3"></p>
 
-        <button type="submit" id="btn-guardar-salida"
+        <button type="submit" id="btn-registrar-salida"
           class="w-full py-3.5 rounded-xl font-bold text-white bg-gradient-to-r from-icps-cyan to-icps-green hover:opacity-95 transition shadow-lg shadow-icps-cyan/20">
-          Registrar Salida y Asistencia
+          Iniciar Viaje a Faena
         </button>
       </form>
     </section>
 
-    <!-- ==================== VISTA 2: VIAJE ACTIVO, PUNTOS DE TERRENO Y CIERRE ==================== -->
-    <section id="vista-activa" class="hidden space-y-4">
+    <!-- ==================== CON VIAJE ABIERTO: PUNTOS INTERMEDIOS + CIERRE DE LLEGADA ==================== -->
+    <section id="seccion-en-faena" class="hidden space-y-4">
 
-      <!-- Resumen del viaje en curso -->
       <div class="glass-card rounded-2xl p-4 border-l-4 border-l-icps-green space-y-2">
         <div class="flex items-center justify-between">
           <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-icps-green/20 text-icps-green">
-            En Faena
+            Viaje en Curso
           </span>
-          <span id="viaje-hora-salida" class="text-xs font-mono text-gray-400"></span>
+          <span id="viaje-abierto-hora" class="text-[11px] text-gray-400 font-mono"></span>
         </div>
-        <p id="viaje-patente-titulo" class="text-xl font-black text-white"></p>
-        <p id="viaje-destino-sub" class="text-xs text-gray-300"></p>
-        <p id="viaje-gps-salida-txt" class="text-[11px] text-gray-400"></p>
-
-        <div class="pt-2 border-t border-gray-800">
-          <p class="text-[11px] font-semibold uppercase text-gray-400 mb-1">Cuadrilla registrada</p>
-          <div id="viaje-cuadrilla-resumen" class="flex flex-wrap gap-1.5 text-xs"></div>
+        <h1 id="viaje-abierto-patente" class="text-xl font-black text-white"></h1>
+        <p id="viaje-abierto-destino" class="text-sm text-icps-cyan font-semibold"></p>
+        <p id="viaje-abierto-km" class="text-xs text-gray-400"></p>
+        <div class="pt-1">
+          <p class="text-[10px] uppercase text-gray-400 font-semibold">Cuadrilla Asignada:</p>
+          <p id="viaje-abierto-cuadrilla" class="text-xs text-gray-200 mt-0.5"></p>
         </div>
       </div>
 
-      <!-- Registrar nuevo Punto de Terreno -->
-      <form id="form-punto-faena" class="glass-card rounded-2xl p-4 space-y-3">
+      <!-- Puntos intermedios de faena -->
+      <div class="glass-card rounded-2xl p-4 space-y-3">
         <div class="flex items-center justify-between">
           <div>
-            <h2 class="text-base font-extrabold text-white">Llegada a Punto de Terreno</h2>
-            <p class="text-xs text-gray-400">Indica qué trabajo se realiza y marca la georreferencia</p>
+            <h2 class="text-sm font-bold text-white">Puntos de Faena / Visitas en Ruta</h2>
+            <p class="text-[11px] text-gray-400">Registra cada sector o punto atendido antes de regresar</p>
           </div>
-          <span id="badge-siguiente-punto" class="px-2.5 py-1 rounded-lg text-xs font-black bg-icps-cyan/20 text-icps-cyan border border-icps-cyan/40">
-            Punto #1
+          <span id="badge-total-puntos" class="text-xs font-bold px-2.5 py-1 rounded-full bg-icps-cyan/15 text-icps-cyan">
+            0 pts
           </span>
         </div>
 
-        <div>
-          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Observación / Detalle de la Faena</label>
-          <textarea id="punto-observacion" rows="2" required
-            placeholder="Ej: Instalación de poste en Plaza Villarrica / Poda sector norte / Corte empalme"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-icps-cyan"></textarea>
-        </div>
+        <form id="form-punto-faena" class="space-y-3 pt-1 border-t border-gray-800">
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Nombre del Punto / Sector / Cliente</label>
+            <input id="punto-nombre" type="text" required placeholder="Ej: Subestación Cunco / Poste 14"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-icps-cyan" />
+          </div>
 
-        <p id="punto-error" class="hidden text-xs text-red-400 bg-red-950/50 border border-red-800/60 rounded-lg p-2.5"></p>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Km en el Punto (Opc.)</label>
+              <input id="punto-km" type="number" step="1" min="0" placeholder="Ej: 124540"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-icps-cyan" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Hora Registro</label>
+              <input id="punto-hora-preview" type="text" readonly
+                class="w-full px-3.5 py-2.5 rounded-xl bg-gray-950 border border-gray-800 text-icps-cyan font-mono text-sm" />
+            </div>
+          </div>
 
-        <button type="submit" id="btn-marcar-punto"
-          class="w-full py-3 rounded-xl font-bold text-white bg-icps-cyan hover:opacity-95 transition">
-          Marcar Llegada y GPS del Punto
-        </button>
-      </form>
+          <div>
+            <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Trabajo Realizado / Observación</label>
+            <textarea id="punto-obs" rows="2" placeholder="Ej: Revisión acometida y normalización de empalme"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-icps-cyan"></textarea>
+          </div>
 
-      <!-- Historial de puntos registrados en esta salida -->
-      <div class="glass-card rounded-2xl p-4 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-gray-300">Puntos Registrados en la Jornada</h3>
-          <span id="contador-puntos-txt" class="text-xs font-bold text-icps-cyan">0</span>
-        </div>
-        <div id="lista-puntos-registrados" class="space-y-2 text-xs">
-          <p class="text-gray-400">Aún no se registran puntos en esta salida.</p>
+          <p id="punto-error" class="hidden text-xs text-red-400 bg-red-950/50 border border-red-800/60 rounded-lg p-2.5"></p>
+
+          <button type="submit" id="btn-agregar-punto"
+            class="w-full py-3 rounded-xl font-bold text-sm text-icps-dark bg-icps-cyan hover:opacity-95 transition">
+            + Agregar Punto de Faena
+          </button>
+        </form>
+
+        <div id="lista-puntos-registrados" class="space-y-2 pt-2 border-t border-gray-800 text-xs">
+          <p class="text-gray-400">Sin puntos registrados todavía.</p>
         </div>
       </div>
 
-      <!-- Cierre / Vuelta a Base -->
-      <form id="form-cierre-base" class="glass-card rounded-2xl p-4 border border-amber-500/30 space-y-3">
+      <!-- Cierre final de llegada -->
+      <form id="form-llegada" class="glass-card rounded-2xl p-4 border border-icps-green/30 space-y-3">
         <div>
-          <h3 class="text-base font-extrabold text-white">Vuelta a Base y Cierre de Salida</h3>
-          <p class="text-xs text-gray-400">Finaliza el viaje del día y captura coordenada de retorno (si hay GPS)</p>
+          <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">Cierre de Jornada</span>
+          <h2 class="text-base font-extrabold text-white mt-1">Registrar Llegada / Retorno</h2>
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Km Regreso a Base (opcional)</label>
-          <input id="cierre-km" type="number" step="0.1" min="0" placeholder="Ej: 124680"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-amber-400" />
+          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Km Llegada</label>
+          <input id="llegada-km" type="number" step="1" min="0" required placeholder="Ej: 124620"
+            class="w-full px-3.5 py-3 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-icps-green" />
+          <p id="llegada-km-ayuda" class="text-[11px] text-gray-400 mt-1"></p>
         </div>
 
-        <p id="cierre-error" class="hidden text-xs text-red-400 bg-red-950/50 border border-red-800/60 rounded-lg p-2.5"></p>
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Observaciones Generales de Retorno</label>
+          <textarea id="llegada-obs" rows="2" placeholder="Novedades del vehículo, materiales o cierre de faena..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-icps-green"></textarea>
+        </div>
 
-        <button type="submit" id="btn-cerrar-viaje"
-          class="w-full py-3.5 rounded-xl font-bold text-white bg-amber-600 hover:bg-amber-500 transition">
-          Registrar Vuelta a Base y Cerrar Día
+        <p id="llegada-error" class="hidden text-xs text-red-400 bg-red-950/50 border border-red-800/60 rounded-lg p-3"></p>
+
+        <button type="submit" id="btn-registrar-llegada"
+          class="w-full py-3.5 rounded-xl font-bold text-white bg-icps-green hover:opacity-95 transition shadow-lg shadow-icps-green/20">
+          Finalizar Viaje y Registrar Llegada
         </button>
       </form>
+
     </section>
 
   </main>
@@ -253,63 +245,28 @@
   <script src="js/config.js"></script>
   <script>
     const sesion = exigirSesion();
-    let viajeActivo = null;
+    let viajeAbierto = null;
     let vehiculosCatalogo = [];
     let trabajadoresCatalogo = [];
-    let cuadrillaSeleccionada = [];
-    let puntosRegistrados = [];
+    let idsSeleccionados = new Set();
 
     if (sesion) {
       pintarEncabezadoTerreno(sesion);
       iniciarRelojChile('live-clock');
-      inicializarModuloFaena();
+      actualizarHoraPuntoPreview();
+      setInterval(actualizarHoraPuntoPreview, 1000);
+      cargarEstadoFaena();
     }
 
-    function obtenerCoordenadaNoBloqueante() {
-      return new Promise((resolve) => {
-        if (!navigator.geolocation) {
-          resolve({ latitud: null, longitud: null, precision_metros: null });
-          return;
-        }
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            resolve({
-              latitud: Number(pos.coords.latitude.toFixed(6)),
-              longitud: Number(pos.coords.longitude.toFixed(6)),
-              precision_metros: pos.coords.accuracy ? Number(pos.coords.accuracy.toFixed(1)) : null
-            });
-          },
-          () => {
-            resolve({ latitud: null, longitud: null, precision_metros: null });
-          },
-          { enableHighAccuracy: true, timeout: 7000, maximumAge: 0 }
-        );
-      });
-    }
-
-    async function inicializarModuloFaena() {
-      await Promise.all([
-        cargarCatalogoVehiculos(),
-        cargarCatalogoTrabajadores()
-      ]);
-
-      const { data, error } = await db
-        .from('bitacora_faena')
-        .select('*')
-        .eq('responsable_id', sesion.id)
-        .eq('estado_viaje', 'En Faena')
-        .limit(1)
-        .maybeSingle();
-
-      if (error) {
-        mostrarToast(`Error al consultar viaje: ${error.message}`, 'error');
-      }
-
-      if (data) {
-        viajeActivo = data;
-        await mostrarVistaViajeActivo();
-      } else {
-        mostrarVistaSalida();
+    function actualizarHoraPuntoPreview() {
+      const el = document.getElementById('punto-hora-preview');
+      if (el) {
+        el.value = new Date().toLocaleTimeString('es-CL', {
+          timeZone: 'America/Santiago',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
       }
     }
 
@@ -320,11 +277,7 @@
         v.anio || v.año,
         v.tipo || v.tipo_vehiculo || v.descripcion || v.nombre
       ].filter(Boolean);
-      const base = partes.length ? partes.join(' · ') : 'Vehículo registrado';
-      const kmRef = v.kilometraje_actual ?? v.odometro_actual ?? v.km_actual;
-      return kmRef !== null && kmRef !== undefined
-        ? `${base} (Ref. ${Number(kmRef).toLocaleString('es-CL')} km)`
-        : base;
+      return partes.length ? partes.join(' · ') : 'Vehículo registrado';
     }
 
     async function cargarCatalogoVehiculos() {
@@ -359,331 +312,326 @@
       return vehiculosCatalogo.find((v) => v.patenteLimpia === limpia) || null;
     }
 
+    const inputPatenteSalida = document.getElementById('salida-patente');
+    const previewVehiculoSalida = document.getElementById('detalle-vehiculo-preview');
+
+    inputPatenteSalida.addEventListener('input', (e) => {
+      const formateada = formatearPatente(e.target.value);
+      e.target.value = formateada;
+      const vehiculo = buscarVehiculoPorEntrada(formateada);
+      if (vehiculo) {
+        previewVehiculoSalida.textContent = `${vehiculo.patenteFormateada} — ${vehiculo.resumen}`;
+        previewVehiculoSalida.className = 'text-[11px] font-semibold text-icps-green truncate';
+      } else if (validarPatenteChilena(formateada)) {
+        previewVehiculoSalida.textContent = `Patente válida (${formateada}) — no listada en catálogo`;
+        previewVehiculoSalida.className = 'text-[11px] font-semibold text-amber-300 truncate';
+      } else {
+        previewVehiculoSalida.textContent = 'Escribe o selecciona una patente de la flota';
+        previewVehiculoSalida.className = 'text-[11px] text-gray-400 truncate';
+      }
+    });
+
     async function cargarCatalogoTrabajadores() {
       const { data, error } = await db
         .from('trabajadores')
-        .select('id, rut, nombre_completo')
+        .select('id, nombre_completo, rut, cargo, estado')
         .eq('estado', 'Activo')
         .order('nombre_completo', { ascending: true });
 
       if (!error && Array.isArray(data)) {
-        trabajadoresCatalogo = data.map((t) => ({
-          ...t,
-          rutFormateado: formatearRut(t.rut)
-        }));
-
-        const dl = document.getElementById('lista-trabajadores-rut');
-        dl.innerHTML = trabajadoresCatalogo
-          .map((t) => `<option value="${t.rutFormateado}">${t.nombre_completo}</option>`)
-          .join('');
+        trabajadoresCatalogo = data;
+        if (idsSeleccionados.size === 0 && sesion && sesion.id) {
+          idsSeleccionados.add(sesion.id);
+        }
+        renderizarCuadrillaCheckboxes();
       }
     }
 
-    const inputBuscarCuadrilla = document.getElementById('buscar-rut-cuadrilla');
-    const previewNombreCuadrilla = document.getElementById('nombre-cuadrilla-preview');
-    const errorCuadrilla = document.getElementById('cuadrilla-error');
+    function renderizarCuadrillaCheckboxes() {
+      const filtro = (document.getElementById('filtro-cuadrilla')?.value || '').trim().toLowerCase();
+      const cont = document.getElementById('lista-cuadrilla-checkboxes');
+      const badge = document.getElementById('contador-cuadrilla');
 
-    function buscarTrabajadorPorEntrada(rawValor) {
-      const rutForm = formatearRut(rawValor);
-      const limpio = limpiarRut(rawValor);
-      return trabajadoresCatalogo.find(
-        (t) => t.rutFormateado === rutForm || limpiarRut(t.rut) === limpio
-      ) || null;
-    }
+      badge.textContent = `${idsSeleccionados.size} seleccionado(s)`;
 
-    inputBuscarCuadrilla.addEventListener('input', (e) => {
-      errorCuadrilla.classList.add('hidden');
-      const formateado = formatearRut(e.target.value);
-      e.target.value = formateado;
-
-      const encontrado = buscarTrabajadorPorEntrada(formateado);
-      if (encontrado) {
-        previewNombreCuadrilla.textContent = encontrado.nombre_completo;
-        previewNombreCuadrilla.className = 'text-xs font-bold text-icps-green truncate';
-      } else if (validarRutChileno(formateado)) {
-        previewNombreCuadrilla.textContent = `RUT válido (${formateado}) — No listado en catálogo`;
-        previewNombreCuadrilla.className = 'text-xs font-semibold text-amber-300 truncate';
-      } else {
-        previewNombreCuadrilla.textContent = 'Sin selección';
-        previewNombreCuadrilla.className = 'text-xs font-bold text-icps-cyan truncate';
-      }
-    });
-
-    document.getElementById('btn-agregar-cuadrilla').addEventListener('click', () => {
-      errorCuadrilla.classList.add('hidden');
-      const rut = formatearRut(inputBuscarCuadrilla.value.trim());
-
-      if (!validarRutChileno(rut)) {
-        errorCuadrilla.textContent = 'Ingresa un RUT chileno válido (máx. 8 dígitos y DV correcto).';
-        errorCuadrilla.classList.remove('hidden');
-        return;
-      }
-
-      if (cuadrillaSeleccionada.some((item) => item.rut === rut)) {
-        errorCuadrilla.textContent = 'Ese trabajador ya está agregado en la cuadrilla de esta salida.';
-        errorCuadrilla.classList.remove('hidden');
-        return;
-      }
-
-      const encontrado = buscarTrabajadorPorEntrada(rut);
-      cuadrillaSeleccionada.push({
-        trabajador_id: encontrado ? encontrado.id : null,
-        rut,
-        nombre_completo: encontrado ? encontrado.nombre_completo : `Trabajador RUT ${rut}`
+      const filtrados = trabajadoresCatalogo.filter((t) => {
+        if (!filtro) return true;
+        return (
+          String(t.nombre_completo || '').toLowerCase().includes(filtro) ||
+          String(t.rut || '').toLowerCase().includes(filtro) ||
+          String(t.cargo || '').toLowerCase().includes(filtro)
+        );
       });
 
-      inputBuscarCuadrilla.value = '';
-      previewNombreCuadrilla.textContent = 'Sin selección';
-      previewNombreCuadrilla.className = 'text-xs font-bold text-icps-cyan truncate';
-      renderizarCuadrillaSeleccionada();
-    });
-
-    function quitarDeCuadrilla(rut) {
-      cuadrillaSeleccionada = cuadrillaSeleccionada.filter((item) => item.rut !== rut);
-      renderizarCuadrillaSeleccionada();
-    }
-
-    function renderizarCuadrillaSeleccionada() {
-      const ul = document.getElementById('lista-cuadrilla-agregada');
-      if (!cuadrillaSeleccionada.length) {
-        ul.innerHTML = '<li class="text-xs text-gray-500">Sin acompañantes agregados (registro solo responsable).</li>';
+      if (!filtrados.length) {
+        cont.innerHTML = '<p class="text-xs text-gray-400 py-2 text-center">No hay trabajadores que coincidan con el filtro.</p>';
         return;
       }
-      ul.innerHTML = cuadrillaSeleccionada
-        .map(
-          (item) => `
-          <li class="flex items-center justify-between bg-gray-900 border border-gray-800 rounded-xl px-3 py-2 text-xs">
-            <div class="min-w-0">
-              <p class="font-bold text-white truncate">${item.nombre_completo}</p>
-              <p class="text-[11px] text-gray-400 font-mono">${item.rut}</p>
+
+      cont.innerHTML = filtrados
+        .map((t) => {
+          const checked = idsSeleccionados.has(t.id) ? 'checked' : '';
+          const esResponsable = t.id === sesion.id;
+          return `
+            <label class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-gray-950/70 hover:bg-gray-800/80 border border-gray-800/80 cursor-pointer">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <input type="checkbox" data-trab-id="${t.id}" ${checked}
+                  class="chk-cuadrilla w-4 h-4 rounded accent-[#00A8B5] shrink-0" />
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold text-white truncate">
+                    ${t.nombre_completo}
+                    ${esResponsable ? '<span class="text-[10px] text-icps-cyan font-normal">(Responsable)</span>' : ''}
+                  </p>
+                  <p class="text-[10px] text-gray-400 truncate">${t.rut}${t.cargo ? ` · ${t.cargo}` : ''}</p>
+                </div>
+              </div>
+            </label>`;
+        })
+        .join('');
+
+      cont.querySelectorAll('.chk-cuadrilla').forEach((chk) => {
+        chk.addEventListener('change', (e) => {
+          const id = e.target.getAttribute('data-trab-id');
+          if (e.target.checked) {
+            idsSeleccionados.add(id);
+          } else {
+            idsSeleccionados.delete(id);
+          }
+          document.getElementById('contador-cuadrilla').textContent = `${idsSeleccionados.size} seleccionado(s)`;
+        });
+      });
+    }
+
+    document.getElementById('filtro-cuadrilla').addEventListener('input', renderizarCuadrillaCheckboxes);
+
+    async function cargarEstadoFaena() {
+      const { data, error } = await db
+        .from('bitacora_faena')
+        .select('*')
+        .eq('responsable_id', sesion.id)
+        .eq('estado_viaje', 'En Faena')
+        .order('fecha_salida', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (error) {
+        mostrarToast(`Error al consultar bitácora: ${error.message}`, 'error');
+        return;
+      }
+
+      if (data) {
+        viajeAbierto = data;
+        document.getElementById('seccion-salida').classList.add('hidden');
+        document.getElementById('seccion-en-faena').classList.remove('hidden');
+
+        document.getElementById('viaje-abierto-patente').textContent = formatearPatente(data.patente);
+        document.getElementById('viaje-abierto-destino').textContent = data.destino_faena;
+        document.getElementById('viaje-abierto-hora').textContent = `Salida: ${formatearFechaHoraChile(data.fecha_salida)}`;
+        document.getElementById('viaje-abierto-km').textContent = `Km Salida: ${Number(data.km_salida || 0).toLocaleString('es-CL')} km`;
+        document.getElementById('llegada-km-ayuda').textContent = `Debe ser mayor o igual a ${Number(data.km_salida || 0).toLocaleString('es-CL')} km.`;
+        document.getElementById('llegada-km').min = Number(data.km_salida || 0);
+
+        await cargarCuadrillaDeViaje(data.id);
+        await cargarPuntosDeViaje(data.id);
+      } else {
+        viajeAbierto = null;
+        document.getElementById('seccion-en-faena').classList.add('hidden');
+        document.getElementById('seccion-salida').classList.remove('hidden');
+        await Promise.all([
+          cargarCatalogoVehiculos(),
+          cargarCatalogoTrabajadores()
+        ]);
+      }
+    }
+
+    async function cargarCuadrillaDeViaje(bitacoraId) {
+      const el = document.getElementById('viaje-abierto-cuadrilla');
+      const { data: filas, error } = await db
+        .from('bitacora_cuadrilla')
+        .select('trabajador_id')
+        .eq('bitacora_id', bitacoraId);
+
+      if (error || !filas || !filas.length) {
+        el.textContent = `${sesion.nombre_completo} (${sesion.rut})`;
+        return;
+      }
+
+      const ids = filas.map((f) => f.trabajador_id);
+      const { data: trabs } = await db
+        .from('trabajadores')
+        .select('id, nombre_completo, rut')
+        .in('id', ids);
+
+      if (trabs && trabs.length) {
+        el.textContent = trabs.map((t) => `${t.nombre_completo} (${t.rut})`).join(' · ');
+      } else {
+        el.textContent = `${ids.length} trabajador(es) asignado(s)`;
+      }
+    }
+
+    async function cargarPuntosDeViaje(bitacoraId) {
+      const cont = document.getElementById('lista-puntos-registrados');
+      const badge = document.getElementById('badge-total-puntos');
+
+      const { data, error } = await db
+        .from('bitacora_puntos_faena')
+        .select('*')
+        .eq('bitacora_id', bitacoraId)
+        .order('orden', { ascending: true })
+        .order('fecha_hora', { ascending: true });
+
+      if (error) {
+        cont.innerHTML = `<p class="text-red-400">Error al cargar puntos: ${error.message}</p>`;
+        return;
+      }
+
+      const puntos = Array.isArray(data) ? data : [];
+      badge.textContent = `${puntos.length} pt${puntos.length === 1 ? 'o' : 'os'}`;
+
+      if (!puntos.length) {
+        cont.innerHTML = '<p class="text-gray-400">Aún no has agregado puntos intermedios en este viaje.</p>';
+        return;
+      }
+
+      cont.innerHTML = puntos
+        .map((p, idx) => `
+          <div class="bg-gray-900/90 border border-gray-800 rounded-xl p-2.5 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-white">${idx + 1}. ${p.nombre_punto}</span>
+              <span class="text-[11px] font-mono text-icps-cyan">${formatearHoraChile(p.fecha_hora)}</span>
             </div>
-            <button type="button" onclick="quitarDeCuadrilla('${item.rut}')"
-              class="text-red-400 hover:text-red-300 font-bold px-2 py-1">✕</button>
-          </li>`
-        )
+            ${p.km_punto !== null && p.km_punto !== undefined ? `<p class="text-[11px] text-gray-400">Km: ${Number(p.km_punto).toLocaleString('es-CL')}</p>` : ''}
+            ${p.observacion ? `<p class="text-gray-300">${p.observacion}</p>` : ''}
+          </div>`)
         .join('');
     }
-
-    function mostrarVistaSalida() {
-      document.getElementById('vista-activa').classList.add('hidden');
-      document.getElementById('vista-salida').classList.remove('hidden');
-      cuadrillaSeleccionada = [];
-      renderizarCuadrillaSeleccionada();
-    }
-
-    const inputSalidaPatente = document.getElementById('salida-patente');
-    const previewVehiculo = document.getElementById('detalle-vehiculo-preview');
-
-    inputSalidaPatente.addEventListener('input', (e) => {
-      const formateada = formatearPatente(e.target.value);
-      e.target.value = formateada;
-
-      const vehiculo = buscarVehiculoPorEntrada(formateada);
-      if (vehiculo) {
-        previewVehiculo.textContent = `${vehiculo.patenteFormateada} — ${vehiculo.resumen}`;
-        previewVehiculo.className = 'text-xs font-bold text-icps-green truncate';
-      } else if (validarPatenteChilena(formateada)) {
-        previewVehiculo.textContent = `Patente válida (${formateada}) — No registrada en catálogo`;
-        previewVehiculo.className = 'text-xs font-semibold text-amber-300 truncate';
-      } else {
-        previewVehiculo.textContent = 'Sin selección';
-        previewVehiculo.className = 'text-xs font-bold text-icps-cyan truncate';
-      }
-    });
 
     document.getElementById('form-salida').addEventListener('submit', async (e) => {
       e.preventDefault();
       const errEl = document.getElementById('salida-error');
-      const btn = document.getElementById('btn-guardar-salida');
-      const estadoGps = document.getElementById('gps-salida-estado');
+      const btn = document.getElementById('btn-registrar-salida');
       errEl.classList.add('hidden');
 
-      const patenteLimpia = limpiarPatente6(inputSalidaPatente.value);
-      const vehiculoCatalogo = buscarVehiculoPorEntrada(inputSalidaPatente.value);
-      const patenteParaDb = vehiculoCatalogo
-        ? vehiculoCatalogo.patente
-        : formatearPatente(inputSalidaPatente.value);
-      const destino = document.getElementById('salida-destino').value.trim();
-      const kmSalidaRaw = document.getElementById('salida-km').value.trim();
-      const kmSalida = kmSalidaRaw !== '' ? Number(kmSalidaRaw) : null;
-
+      const rawPatente = inputPatenteSalida.value.trim();
+      const patenteLimpia = limpiarPatente6(rawPatente);
       if (!validarPatenteChilena(patenteLimpia)) {
-        errEl.textContent = 'Patente inválida. Usa formato chileno (ej: ABCD-12 o AB-1234).';
+        errEl.textContent = 'Ingresa una patente chilena válida (6 caracteres alfanuméricos, ej: KLPW-45).';
         errEl.classList.remove('hidden');
         return;
       }
 
-      if (!destino) {
-        errEl.textContent = 'Indica el destino o sector de la salida.';
+      const vehiculoCatalogo = buscarVehiculoPorEntrada(rawPatente);
+      const patenteParaDb = vehiculoCatalogo ? vehiculoCatalogo.patente : formatearPatente(rawPatente);
+
+      const destino = document.getElementById('salida-destino').value.trim();
+      const kmSalida = Number(document.getElementById('salida-km').value);
+
+      if (!destino || !(kmSalida >= 0)) {
+        errEl.textContent = 'Completa el destino y un kilometraje de salida válido.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (idsSeleccionados.size === 0) {
+        errEl.textContent = 'Selecciona al menos un trabajador en la cuadrilla.';
         errEl.classList.remove('hidden');
         return;
       }
 
       btn.disabled = true;
-      btn.textContent = 'Obteniendo GPS y guardando...';
-      estadoGps.textContent = 'Consultando ubicación...';
+      btn.textContent = 'Iniciando viaje...';
 
-      const gps = await obtenerCoordenadaNoBloqueante();
-      estadoGps.textContent = gps.latitud !== null
-        ? `GPS capturado (${gps.latitud}, ${gps.longitud})`
-        : 'Sin GPS / no autorizado (se guarda vacío)';
-
-      const payloadViaje = {
-        responsable_id: sesion.id,
-        patente: patenteParaDb,
-        destino_faena: destino,
-        estado_viaje: 'En Faena',
-        km_salida: kmSalida,
-        lat_salida: gps.latitud,
-        lng_salida: gps.longitud,
-        precision_salida: gps.precision_metros
-      };
-
-      const { data: viajeCreado, error: errViaje } = await db
+      const ahoraIso = new Date().toISOString();
+      const { data: viajeCreado, error } = await db
         .from('bitacora_faena')
-        .insert(payloadViaje)
-        .select('*')
+        .insert({
+          responsable_id: sesion.id,
+          vehiculo_id: vehiculoCatalogo ? vehiculoCatalogo.id : null,
+          patente: patenteParaDb,
+          destino_faena: destino,
+          km_salida: kmSalida,
+          fecha_salida: ahoraIso,
+          periodo_mes: obtenerPeriodoMesChile(new Date(ahoraIso)),
+          estado_cierre: 'Abierto',
+          estado_viaje: 'En Faena',
+          registrado_por: 'Terreno'
+        })
+        .select()
         .single();
 
-      if (errViaje) {
+      if (error || !viajeCreado) {
         btn.disabled = false;
-        btn.textContent = 'Registrar Salida y Asistencia';
-        errEl.textContent = `Error al registrar salida: ${errViaje.message}`;
+        btn.textContent = 'Iniciar Viaje a Faena';
+        errEl.textContent = `Error al iniciar viaje: ${error ? error.message : 'No se creó el registro'}`;
         errEl.classList.remove('hidden');
         return;
       }
 
-      if (cuadrillaSeleccionada.length > 0) {
-        const filasCuadrilla = cuadrillaSeleccionada.map((c) => ({
-          bitacora_id: viajeCreado.id,
-          trabajador_id: c.trabajador_id,
-          rut: c.rut,
-          nombre_completo: c.nombre_completo
-        }));
+      const filasCuadrilla = Array.from(idsSeleccionados).map((trabajadorId) => ({
+        bitacora_id: viajeCreado.id,
+        trabajador_id: trabajadorId
+      }));
 
-        const { error: errCuad } = await db.from('bitacora_cuadrilla').insert(filasCuadrilla);
-        if (errCuad) {
-          mostrarToast(`Salida guardada, pero hubo aviso en cuadrilla: ${errCuad.message}`, 'error');
-        }
-      }
+      const { error: errCuadrilla } = await db
+        .from('bitacora_cuadrilla')
+        .insert(filasCuadrilla);
 
       btn.disabled = false;
-      btn.textContent = 'Registrar Salida y Asistencia';
-      viajeActivo = viajeCreado;
-      mostrarToast('Salida registrada correctamente.');
-      await mostrarVistaViajeActivo();
-    });
+      btn.textContent = 'Iniciar Viaje a Faena';
 
-    async function mostrarVistaViajeActivo() {
-      document.getElementById('vista-salida').classList.add('hidden');
-      document.getElementById('vista-activa').classList.remove('hidden');
-
-      const vehiculoInfo = buscarVehiculoPorEntrada(viajeActivo.patente);
-      document.getElementById('viaje-patente-titulo').textContent = vehiculoInfo
-        ? `${formatearPatente(viajeActivo.patente)} · ${vehiculoInfo.resumen}`
-        : formatearPatente(viajeActivo.patente);
-
-      document.getElementById('viaje-destino-sub').textContent = `Destino: ${viajeActivo.destino_faena}`;
-      document.getElementById('viaje-hora-salida').textContent =
-        `Salida: ${formatearFechaHoraChile(viajeActivo.created_at || viajeActivo.fecha_salida)}`;
-
-      document.getElementById('viaje-gps-salida-txt').textContent =
-        viajeActivo.lat_salida !== null && viajeActivo.lat_salida !== undefined
-          ? `GPS Salida: ${viajeActivo.lat_salida}, ${viajeActivo.lng_salida}`
-          : 'GPS Salida: Sin coordenada registrada';
-
-      await cargarCuadrillaYPuntosDeViaje();
-    }
-
-    async function cargarCuadrillaYPuntosDeViaje() {
-      const { data: cuad } = await db
-        .from('bitacora_cuadrilla')
-        .select('rut, nombre_completo')
-        .eq('bitacora_id', viajeActivo.id);
-
-      const contCuad = document.getElementById('viaje-cuadrilla-resumen');
-      if (cuad && cuad.length > 0) {
-        contCuad.innerHTML = cuad
-          .map(
-            (p) => `<span class="px-2.5 py-1 rounded-lg bg-gray-800 border border-gray-700 text-gray-200">${p.nombre_completo} (${p.rut})</span>`
-          )
-          .join('');
+      if (errCuadrilla) {
+        mostrarToast(`Viaje creado, pero hubo un aviso en cuadrilla: ${errCuadrilla.message}`, 'error');
       } else {
-        contCuad.innerHTML = '<span class="text-gray-400">Solo responsable de terreno</span>';
+        mostrarToast('Salida a faena registrada.');
       }
 
-      const { data: puntos } = await db
-        .from('bitacora_puntos_faena')
-        .select('*')
-        .eq('bitacora_id', viajeActivo.id)
-        .order('numero_punto', { ascending: true });
-
-      puntosRegistrados = Array.isArray(puntos) ? puntos : [];
-      renderizarPuntosRegistrados();
-    }
-
-    function renderizarPuntosRegistrados() {
-      const siguienteNum = puntosRegistrados.length + 1;
-      document.getElementById('badge-siguiente-punto').textContent = `Punto #${siguienteNum}`;
-      document.getElementById('contador-puntos-txt').textContent = `${puntosRegistrados.length} punto(s)`;
-
-      const cont = document.getElementById('lista-puntos-registrados');
-      if (!puntosRegistrados.length) {
-        cont.innerHTML = '<p class="text-gray-400">Aún no se registran puntos en esta salida.</p>';
-        return;
-      }
-
-      cont.innerHTML = puntosRegistrados
-        .map((pt) => {
-          const tieneGps = pt.latitud !== null && pt.latitud !== undefined && pt.longitud !== null && pt.longitud !== undefined;
-          const gpsHtml = tieneGps
-            ? `<a href="https://www.google.com/maps?q=${pt.latitud},${pt.longitud}" target="_blank" rel="noopener" class="text-icps-cyan underline font-mono">Mapa (${pt.latitud}, ${pt.longitud})</a>`
-            : `<span class="text-amber-300">Sin GPS registrado</span>`;
-
-          return `
-            <div class="bg-gray-900/90 border border-gray-800 rounded-xl p-3 space-y-1">
-              <div class="flex items-center justify-between">
-                <span class="font-bold text-white">Punto #${pt.numero_punto}</span>
-                <span class="text-[11px] font-mono text-gray-400">${formatearHoraChile(pt.fecha_hora)}</span>
-              </div>
-              <p class="text-gray-200">${pt.observacion}</p>
-              <div class="pt-0.5">${gpsHtml}</div>
-            </div>`;
-        })
-        .join('');
-    }
+      document.getElementById('form-salida').reset();
+      idsSeleccionados = new Set([sesion.id]);
+      await cargarEstadoFaena();
+    });
 
     document.getElementById('form-punto-faena').addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (!viajeAbierto) return;
+
       const errEl = document.getElementById('punto-error');
-      const btn = document.getElementById('btn-marcar-punto');
-      const obsInput = document.getElementById('punto-observacion');
+      const btn = document.getElementById('btn-agregar-punto');
       errEl.classList.add('hidden');
 
-      const observacion = obsInput.value.trim();
-      if (!observacion) {
-        errEl.textContent = 'Escribe una observación o detalle de lo realizado en este punto.';
+      const nombrePunto = document.getElementById('punto-nombre').value.trim();
+      const kmRaw = document.getElementById('punto-km').value;
+      const kmPunto = kmRaw !== '' ? Number(kmRaw) : null;
+      const obs = document.getElementById('punto-obs').value.trim() || null;
+
+      if (!nombrePunto) {
+        errEl.textContent = 'Ingresa el nombre del punto o sector visitado.';
         errEl.classList.remove('hidden');
         return;
       }
 
       btn.disabled = true;
-      btn.textContent = 'Capturando GPS y guardando punto...';
+      btn.textContent = 'Guardando punto...';
 
-      const gps = await obtenerCoordenadaNoBloqueante();
-      const numeroPunto = puntosRegistrados.length + 1;
+      const { count } = await db
+        .from('bitacora_puntos_faena')
+        .select('*', { count: 'exact', head: true })
+        .eq('bitacora_id', viajeAbierto.id);
 
-      const { error } = await db.from('bitacora_puntos_faena').insert({
-        bitacora_id: viajeActivo.id,
-        numero_punto: numeroPunto,
-        observacion,
-        latitud: gps.latitud,
-        longitud: gps.longitud,
-        precision_metros: gps.precision_metros
-      });
+      const siguienteOrden = (count || 0) + 1;
+
+      const { error } = await db
+        .from('bitacora_puntos_faena')
+        .insert({
+          bitacora_id: viajeAbierto.id,
+          orden: siguienteOrden,
+          nombre_punto: nombrePunto,
+          km_punto: kmPunto,
+          observacion: obs,
+          fecha_hora: new Date().toISOString()
+        });
 
       btn.disabled = false;
-      btn.textContent = 'Marcar Llegada y GPS del Punto';
+      btn.textContent = '+ Agregar Punto de Faena';
 
       if (error) {
         errEl.textContent = `Error al guardar punto: ${error.message}`;
@@ -691,61 +639,55 @@
         return;
       }
 
-      obsInput.value = '';
-      mostrarToast(`Punto #${numeroPunto} registrado.`);
-      await cargarCuadrillaYPuntosDeViaje();
+      document.getElementById('form-punto-faena').reset();
+      actualizarHoraPuntoPreview();
+      mostrarToast(`Punto #${siguienteOrden} agregado.`);
+      await cargarPuntosDeViaje(viajeAbierto.id);
     });
 
-    document.getElementById('form-cierre-base').addEventListener('submit', async (e) => {
+    document.getElementById('form-llegada').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const errEl = document.getElementById('cierre-error');
-      const btn = document.getElementById('btn-cerrar-viaje');
+      if (!viajeAbierto) return;
+
+      const errEl = document.getElementById('llegada-error');
+      const btn = document.getElementById('btn-registrar-llegada');
       errEl.classList.add('hidden');
 
-      const kmRegresoRaw = document.getElementById('cierre-km').value.trim();
-      const kmRegreso = kmRegresoRaw !== '' ? Number(kmRegresoRaw) : null;
+      const kmLlegada = Number(document.getElementById('llegada-km').value);
+      const kmSalida = Number(viajeAbierto.km_salida || 0);
+      const obsLlegada = document.getElementById('llegada-obs').value.trim() || null;
 
-      if (
-        kmRegreso !== null &&
-        viajeActivo.km_salida !== null &&
-        viajeActivo.km_salida !== undefined &&
-        kmRegreso < Number(viajeActivo.km_salida)
-      ) {
-        errEl.textContent = `El km de regreso (${kmRegreso}) no puede ser menor al km de salida (${viajeActivo.km_salida}).`;
+      if (!(kmLlegada >= kmSalida)) {
+        errEl.textContent = `El Km de llegada (${kmLlegada}) no puede ser menor al Km de salida (${kmSalida}).`;
         errEl.classList.remove('hidden');
         return;
       }
 
       btn.disabled = true;
-      btn.textContent = 'Obteniendo GPS de regreso y cerrando...';
-
-      const gps = await obtenerCoordenadaNoBloqueante();
+      btn.textContent = 'Cerrando viaje...';
 
       const { error } = await db
         .from('bitacora_faena')
         .update({
-          estado_viaje: 'Cerrado',
-          fecha_regreso: new Date().toISOString(),
-          km_regreso: kmRegreso,
-          lat_regreso: gps.latitud,
-          lng_regreso: gps.longitud,
-          precision_regreso: gps.precision_metros
+          km_llegada: kmLlegada,
+          fecha_llegada: new Date().toISOString(),
+          observaciones_llegada: obsLlegada,
+          estado_viaje: 'Finalizado'
         })
-        .eq('id', viajeActivo.id);
+        .eq('id', viajeAbierto.id);
 
       btn.disabled = false;
-      btn.textContent = 'Registrar Vuelta a Base y Cerrar Día';
+      btn.textContent = 'Finalizar Viaje y Registrar Llegada';
 
       if (error) {
-        errEl.textContent = `Error al cerrar jornada: ${error.message}`;
+        errEl.textContent = `Error al cerrar viaje: ${error.message}`;
         errEl.classList.remove('hidden');
         return;
       }
 
-      viajeActivo = null;
-      puntosRegistrados = [];
-      mostrarToast('Jornada cerrada y vuelta a base registrada.');
-      mostrarVistaSalida();
+      document.getElementById('form-llegada').reset();
+      mostrarToast('Llegada registrada. Viaje finalizado.');
+      await cargarEstadoFaena();
     });
   </script>
 </body>
