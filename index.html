@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0B1120" />
+  <title>ICPS SpA | Inicio Terreno - DPS Software</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            icps: {
+              cyan: '#00A8B5',
+              green: '#1DB936',
+              dark: '#0B1120',
+              card: '#111827'
+            },
+            dps: {
+              red: '#DC2626'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0B1120;
+      color: #F3F4F6;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass-card {
+      background: rgba(17, 24, 39, 0.94);
+      border: 1px solid #1F2937;
+    }
+    input {
+      color-scheme: dark;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <!-- ==================== 1. PANTALLA DE INGRESO (RUT + PIN) ==================== -->
+  <section id="pantalla-login" class="min-h-screen flex flex-col justify-between p-5 max-w-md mx-auto w-full">
+    <div class="pt-6 text-center">
+      <div class="inline-flex items-center justify-center px-4 py-2.5 rounded-2xl bg-white/95 border border-icps-cyan/40 shadow-lg mb-3">
+        <img src="ICPS-SPA.png" alt="Logo I.C.P.S. SpA" class="h-16 w-auto object-contain" />
+      </div>
+      <p class="text-xs text-gray-400 uppercase tracking-widest mt-1">Control Operativo de Terreno</p>
+    </div>
+
+    <form id="form-login" class="glass-card rounded-2xl p-6 shadow-2xl space-y-5 my-auto">
+      <div>
+        <h2 class="text-lg font-bold text-white">Acceso Responsable</h2>
+        <p class="text-xs text-gray-400 mt-0.5">Ingresa tu RUT y PIN habilitado</p>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-gray-300 uppercase mb-1.5">RUT Trabajador</label>
+        <input id="login-rut" type="text" maxlength="12" placeholder="Ej: 15.432.890-4" required
+          class="w-full px-4 py-3.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-base focus:outline-none focus:border-icps-cyan" />
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-gray-300 uppercase mb-1.5">PIN de Acceso</label>
+        <input id="login-pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" required
+          class="w-full px-4 py-3.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-center text-xl tracking-[0.5em] focus:outline-none focus:border-icps-cyan" />
+      </div>
+
+      <div id="login-error" class="hidden text-xs text-red-400 bg-red-950/50 border border-red-800/60 rounded-lg p-3"></div>
+
+      <button type="submit" id="btn-login"
+        class="w-full py-3.5 rounded-xl font-bold text-white bg-gradient-to-r from-icps-cyan to-icps-green hover:opacity-95 transition shadow-lg shadow-icps-cyan/20">
+        Ingresar
+      </button>
+
+      <div class="pt-2 border-t border-gray-800 text-center">
+        <a href="admin.html" class="text-xs text-gray-400 hover:text-icps-cyan transition">
+          Ir al Panel Administrativo Web &rarr;
+        </a>
+      </div>
+    </form>
+
+    <footer class="text-center pb-2 flex flex-col items-center gap-1">
+      <div class="inline-flex items-center justify-center px-3 py-1.5 rounded-xl bg-white/95 border border-dps-red/30">
+        <img src="dps-software.png" alt="DPS Software - Integrando Soluciones" class="h-7 w-auto object-contain" />
+      </div>
+    </footer>
+  </section>
+
+  <!-- ==================== 2. PANTALLA DE BIENVENIDA / MENÚ ==================== -->
+  <section id="pantalla-menu" class="hidden flex-col min-h-screen max-w-md mx-auto w-full">
+
+    <header class="sticky top-0 z-30 bg-icps-dark/95 backdrop-blur border-b border-gray-800 px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="bg-white/95 rounded-lg px-2 py-1 shrink-0">
+          <img src="ICPS-SPA.png" alt="Logo I.C.P.S. SpA" class="h-8 w-auto object-contain" />
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-icps-cyan/15 text-icps-cyan border border-icps-cyan/30 font-semibold">MENÚ TERRENO</span>
+          </div>
+          <p id="menu-usuario-nombre" class="text-xs text-gray-300 font-medium truncate mt-0.5"></p>
+        </div>
+      </div>
+
+      <button onclick="cerrarSesion()" title="Cerrar sesión"
+        class="p-2 rounded-lg bg-red-950/40 text-red-400 hover:bg-red-900/50 border border-red-900/50 shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+        </svg>
+      </button>
+    </header>
+
+    <main class="p-4 space-y-4 flex-1">
+
+      <div class="glass-card rounded-xl px-3.5 py-2.5 flex items-center justify-between text-xs">
+        <span class="text-gray-400 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-icps-green animate-pulse"></span>
+          Hora Chile
+        </span>
+        <span id="live-clock" class="font-mono font-semibold text-icps-cyan">--/--/---- --:--:--</span>
+      </div>
+
+      <div id="estado-viaje-box" class="hidden glass-card rounded-2xl p-4 border-l-4 border-l-icps-green">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-icps-green/20 text-icps-green">
+              Viaje Abierto
+            </span>
+            <p id="estado-viaje-patente" class="text-base font-black text-white mt-1"></p>
+            <p id="estado-viaje-destino" class="text-xs text-gray-400"></p>
+            <p id="estado-viaje-puntos" class="text-[11px] text-icps-cyan font-semibold mt-1"></p>
+          </div>
+          <a href="faena.html"
+            class="px-3 py-2 rounded-xl text-xs font-bold bg-icps-green text-white shrink-0">
+            Gestionar / Cerrar
+          </a>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4 flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-semibold uppercase text-gray-400">Saldo Caja Chica</p>
+          <p id="menu-saldo-caja" class="text-2xl font-black font-mono text-gray-200 mt-0.5">$0</p>
+        </div>
+        <a href="caja.html"
+          class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700">
+          Ver / Rendir
+        </a>
+      </div>
+
+      <div class="space-y-3 pt-1">
+        <p class="text-xs font-bold uppercase tracking-wider text-gray-400 px-1">Selecciona un Módulo</p>
+
+        <a href="faena.html"
+          class="glass-card rounded-2xl p-4 flex items-center justify-between hover:border-icps-cyan/60 transition group">
+          <div class="flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-xl bg-icps-cyan/15 border border-icps-cyan/30 flex items-center justify-center text-icps-cyan">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-white group-hover:text-icps-cyan transition">Salida y Llegada a Faena</h3>
+              <p class="text-xs text-gray-400">Bitácora de viaje, puntos de terreno y cuadrilla</p>
+            </div>
+          </div>
+          <span class="text-gray-500 group-hover:text-icps-cyan text-lg">&rsaquo;</span>
+        </a>
+
+        <a href="combustible.html"
+          class="glass-card rounded-2xl p-4 flex items-center justify-between hover:border-icps-green/60 transition group">
+          <div class="flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-xl bg-icps-green/15 border border-icps-green/30 flex items-center justify-center text-icps-green">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-white group-hover:text-icps-green transition">Carga de Combustible</h3>
+              <p class="text-xs text-gray-400">Registro en servicentros, litros, monto y km</p>
+            </div>
+          </div>
+          <span class="text-gray-500 group-hover:text-icps-green text-lg">&rsaquo;</span>
+        </a>
+
+        <a href="caja.html"
+          class="glass-card rounded-2xl p-4 flex items-center justify-between hover:border-amber-400/60 transition group">
+          <div class="flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-400">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-white group-hover:text-amber-400 transition">Caja Chica</h3>
+              <p class="text-xs text-gray-400">Consulta de saldo y rendición de gastos</p>
+            </div>
+          </div>
+          <span class="text-gray-500 group-hover:text-amber-400 text-lg">&rsaquo;</span>
+        </a>
+      </div>
+    </main>
+
+    <footer class="p-4 text-center flex flex-col items-center gap-1">
+      <div class="inline-flex items-center justify-center px-3 py-1.5 rounded-xl bg-white/95 border border-dps-red/30">
+        <img src="dps-software.png" alt="DPS Software - Integrando Soluciones" class="h-7 w-auto object-contain" />
+      </div>
+    </footer>
+  </section>
+
+  <script src="js/config.js"></script>
+  <script>
+    const inputRut = document.getElementById('login-rut');
+    inputRut.addEventListener('input', (e) => {
+      e.target.value = formatearRut(e.target.value);
+    });
+
+    document.getElementById('form-login').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const rut = formatearRut(inputRut.value.trim());
+      const pin = document.getElementById('login-pin').value.trim();
+      const errBox = document.getElementById('login-error');
+      const btn = document.getElementById('btn-login');
+
+      errBox.classList.add('hidden');
+
+      if (!validarRutChileno(rut)) {
+        errBox.textContent = 'El RUT ingresado no es válido (revisa el dígito verificador).';
+        errBox.classList.remove('hidden');
+        inputRut.focus();
+        return;
+      }
+
+      if (typeof db === 'undefined') {
+        errBox.textContent = 'No se cargó js/config.js. Revisa que exista la carpeta js con config.js.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Validando...';
+
+      const { data, error } = await db
+        .from('trabajadores')
+        .select('*')
+        .eq('rut', rut)
+        .eq('pin_acceso', pin)
+        .eq('es_responsable_habilitado', true)
+        .eq('estado', 'Activo')
+        .maybeSingle();
+
+      btn.disabled = false;
+      btn.textContent = 'Ingresar';
+
+      if (error) {
+        errBox.textContent = `Error Supabase: ${error.message}`;
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      if (!data) {
+        errBox.textContent = `No se encontró responsable activo con RUT ${rut} y el PIN ingresado.`;
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      guardarSesion(data);
+      mostrarMenu(data);
+    });
+
+    async function mostrarMenu(usuario) {
+      document.getElementById('pantalla-login').classList.add('hidden');
+      const menu = document.getElementById('pantalla-menu');
+      menu.classList.remove('hidden');
+      menu.classList.add('flex');
+
+      document.getElementById('menu-usuario-nombre').textContent = `${usuario.nombre_completo} (${usuario.rut})`;
+      iniciarRelojChile('live-clock');
+
+      const { data: viaje } = await db
+        .from('bitacora_faena')
+        .select('id, patente, destino_faena')
+        .eq('responsable_id', usuario.id)
+        .eq('estado_viaje', 'En Faena')
+        .limit(1)
+        .maybeSingle();
+
+      const viajeBox = document.getElementById('estado-viaje-box');
+      if (viaje) {
+        viajeBox.classList.remove('hidden');
+        document.getElementById('estado-viaje-patente').textContent = formatearPatente(viaje.patente);
+        document.getElementById('estado-viaje-destino').textContent = viaje.destino_faena;
+
+        const { count } = await db
+          .from('bitacora_puntos_faena')
+          .select('*', { count: 'exact', head: true })
+          .eq('bitacora_id', viaje.id);
+
+        const totalPuntos = count || 0;
+        document.getElementById('estado-viaje-puntos').textContent =
+          totalPuntos === 0 ? 'Sin puntos de faena registrados aún' : `${totalPuntos} punto(s) de faena registrado(s)`;
+      } else {
+        viajeBox.classList.add('hidden');
+      }
+
+      const { data: movs } = await db
+        .from('caja_chica_movimientos')
+        .select('tipo_movimiento, monto')
+        .eq('trabajador_id', usuario.id);
+
+      let saldoNeto = 0;
+      (movs || []).forEach((m) => {
+        const val = Math.abs(Number(m.monto) || 0);
+        if (String(m.tipo_movimiento || '').trim().toLowerCase() === 'entrega') {
+          saldoNeto += val;
+        } else {
+          saldoNeto -= val;
+        }
+      });
+
+      const saldoEl = document.getElementById('menu-saldo-caja');
+      saldoEl.textContent = formatearSaldoConSigno(saldoNeto);
+      saldoEl.className = saldoNeto > 0
+        ? 'text-2xl font-black font-mono text-icps-green mt-0.5'
+        : (saldoNeto < 0 ? 'text-2xl font-black font-mono text-red-400 mt-0.5' : 'text-2xl font-black font-mono text-gray-200 mt-0.5');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const sesion = obtenerSesion();
+      if (sesion && sesion.id) {
+        mostrarMenu(sesion);
+      }
+    });
+  </script>
+</body>
+</html>
+```[cite: 13]
+
+Guárdalo como `index.html`, recarga con `Ctrl + F5` y me cuentas si ya formatea el RUT y entra bien.

@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0B1120" />
+  <title>ICPS SpA | Carga de Combustible - DPS Software</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            icps: {
+              cyan: '#00A8B5',
+              green: '#1DB936',
+              dark: '#0B1120',
+              card: '#111827'
+            },
+            dps: {
+              red: '#DC2626'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0B1120;
+      color: #F3F4F6;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass-card {
+      background: rgba(17, 24, 39, 0.94);
+      border: 1px solid #1F2937;
+    }
+    input, textarea, select {
+      color-scheme: dark;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between max-w-md mx-auto w-full">
+
+  <!-- ==================== ENCABEZADO ==================== -->
+  <header class="sticky top-0 z-30 bg-icps-dark/95 backdrop-blur border-b border-gray-800 px-4 py-3 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <a href="index.html" class="bg-white/95 rounded-lg px-2 py-1 shrink-0">
+        <img src="ICPS-SPA.png" alt="Logo I.C.P.S. SpA" class="h-8 w-auto object-contain" />
+      </a>
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-icps-green/15 text-icps-green border border-icps-green/30 font-semibold">COMBUSTIBLE</span>
+        </div>
+        <p id="header-user-name" class="text-xs text-gray-300 font-medium truncate mt-0.5"></p>
+      </div>
+    </div>
+
+    <a href="index.html"
+      class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 shrink-0">
+      Menú
+    </a>
+  </header>
+
+  <main class="p-4 space-y-4 flex-1">
+
+    <!-- Reloj Chile -->
+    <div class="glass-card rounded-xl px-3.5 py-2 flex items-center justify-between text-xs">
+      <span class="text-gray-400 flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-icps-green animate-pulse"></span>
+        Hora Chile
+      </span>
+      <span id="live-clock" class="font-mono font-semibold text-icps-cyan">--/--/---- --:--:--</span>
+    </div>
+
+    <!-- ==================== FORMULARIO CARGA DE COMBUSTIBLE ==================== -->
+    <form id="form-combustible" class="glass-card rounded-2xl p-4 space-y-4">
+      <div>
+        <h1 class="text-lg font-extrabold text-white">Registro de Carga de Combustible</h1>
+        <p class="text-xs text-gray-400">Registra vehículo, servicentro, ubicación/observación, litros y monto</p>
+      </div>
+
+      <!-- Patente Vehículo con sugerencia y vista previa -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <label class="block text-xs font-semibold text-gray-300 uppercase">Patente Vehículo</label>
+          <span id="contador-vehiculos-catalogo" class="text-[11px] text-gray-400"></span>
+        </div>
+        <input id="carga-patente" type="text" maxlength="7" list="lista-vehiculos-patente"
+          autocomplete="off" placeholder="Escribe o selecciona patente (Ej: KLPW-45)" required
+          class="w-full px-3.5 py-3 rounded-xl bg-gray-900 border border-gray-700 text-white uppercase font-mono tracking-wider focus:outline-none focus:border-icps-green" />
+        <datalist id="lista-vehiculos-patente"></datalist>
+
+        <div class="bg-gray-900/80 border border-gray-800 rounded-xl px-3 py-2">
+          <p class="text-[10px] uppercase text-gray-400">Vehículo detectado</p>
+          <p id="detalle-vehiculo-preview" class="text-xs font-bold text-icps-cyan truncate">Sin selección</p>
+        </div>
+      </div>
+
+      <!-- Servicentro (sugerencias + texto libre) -->
+      <div>
+        <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Servicentro / Estación</label>
+        <input id="carga-servicentro" type="text" list="lista-servicentros" autocomplete="off" required
+          placeholder="Ej: Copec, Shell, Petrobras o nombre de estación"
+          class="w-full px-3.5 py-3 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-icps-green" />
+        <datalist id="lista-servicentros">
+          <option value="Copec"></option>
+          <option value="Shell"></option>
+          <option value="Petrobras"></option>
+          <option value="Aramco"></option>
+        </datalist>
+      </div>
+
+      <!-- Ubicación / Observación -->
+      <div>
+        <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Ubicación / Observación</label>
+        <textarea id="carga-observaciones" rows="2" required
+          placeholder="Ej: Salida Temuco Sur / Villarrica / Ruta a Pitrufquén / Estanque lleno"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-icps-green"></textarea>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Litros</label>
+          <input id="carga-litros" type="number" step="0.01" min="0.01" placeholder="Ej: 45.5" required
+            class="w-full px-3.5 py-3 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-icps-green" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Monto Total ($)</label>
+          <input id="carga-monto" type="number" step="1" min="1" placeholder="Ej: 52000" required
+            class="w-full px-3.5 py-3 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-icps-green" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Kilometraje</label>
+          <input id="carga-km" type="number" step="1" min="0" placeholder="Ej: 48600" required
+            class="w-full px-3.5 py-3 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-icps-green" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">N° Boleta / Factura</label>
+          <input id="carga-documento" type="text" placeholder="Ej: BOL-99812"
+            class="w-full px-3.5 py-3 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm uppercase focus:outline-none focus:border-icps-green" />
+        </div>
+      </div>
+
+      <!-- Precio por litro estimado en pantalla -->
+      <div class="bg-gray-900/80 border border-gray-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between text-xs">
+        <span class="text-gray-400">Precio / Litro estimado:</span>
+        <span id="precio-litro-preview" class="font-mono font-bold text-icps-green">$0 / L</span>
+      </div>
+
+      <!-- Referencia GPS en pantalla (no bloqueante) -->
+      <div class="bg-gray-900/70 border border-gray-800 rounded-xl p-3 text-xs text-gray-300 space-y-1">
+        <div class="flex items-center justify-between gap-2">
+          <span>Georreferencia GPS:</span>
+          <span id="gps-carga-estado" class="font-semibold text-amber-300 text-right">Se consulta al guardar</span>
+        </div>
+        <div id="gps-carga-mapa" class="hidden"></div>
+      </div>
+
+      <p id="carga-error" class="hidden text-xs text-red-400 bg-red-950/50 border border-red-800/60 rounded-lg p-3"></p>
+
+      <button type="submit" id="btn-guardar-carga"
+        class="w-full py-3.5 rounded-xl font-bold text-white bg-gradient-to-r from-icps-green to-icps-cyan hover:opacity-95 transition shadow-lg shadow-icps-green/20">
+        Guardar Carga de Combustible
+      </button>
+    </form>
+
+    <!-- ==================== HISTORIAL RECIENTE ==================== -->
+    <section class="glass-card rounded-2xl p-4 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-gray-300">Últimas Cargas Registradas</h2>
+        <span id="contador-cargas-txt" class="text-xs font-bold text-icps-green">0</span>
+      </div>
+      <div id="lista-cargas-recientes" class="space-y-2 text-xs">
+        <p class="text-gray-400">Cargando historial...</p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="p-4 text-center flex flex-col items-center gap-1">
+    <div class="inline-flex items-center justify-center px-3 py-1.5 rounded-xl bg-white/95 border border-dps-red/30">
+      <img src="dps-software.png" alt="DPS Software - Integrando Soluciones" class="h-7 w-auto object-contain" />
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script>
+    const sesion = exigirSesion();
+    let vehiculosCatalogo = [];
+
+    if (sesion) {
+      pintarEncabezadoTerreno(sesion);
+      iniciarRelojChile('live-clock');
+      inicializarModuloCombustible();
+    }
+
+    function obtenerCoordenadaNoBloqueante() {
+      return new Promise((resolve) => {
+        if (!navigator.geolocation) {
+          resolve({ latitud: null, longitud: null, precision_metros: null });
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            resolve({
+              latitud: Number(pos.coords.latitude.toFixed(6)),
+              longitud: Number(pos.coords.longitude.toFixed(6)),
+              precision_metros: pos.coords.accuracy ? Number(pos.coords.accuracy.toFixed(1)) : null
+            });
+          },
+          () => {
+            resolve({ latitud: null, longitud: null, precision_metros: null });
+          },
+          { enableHighAccuracy: true, timeout: 7000, maximumAge: 0 }
+        );
+      });
+    }
+
+    function describirVehiculo(v) {
+      const partes = [
+        v.marca,
+        v.modelo,
+        v.anio || v.año,
+        v.tipo || v.tipo_vehiculo || v.descripcion || v.nombre
+      ].filter(Boolean);
+      const base = partes.length ? partes.join(' · ') : 'Vehículo registrado';
+      const kmRef = v.kilometraje_actual ?? v.odometro_actual ?? v.km_actual;
+      return kmRef !== null && kmRef !== undefined
+        ? `${base} (Ref. ${Number(kmRef).toLocaleString('es-CL')} km)`
+        : base;
+    }
+
+    async function cargarCatalogoVehiculos() {
+      const { data, error } = await db
+        .from('vehiculos')
+        .select('*')
+        .order('patente', { ascending: true });
+
+      if (!error && Array.isArray(data)) {
+        const activos = data.filter((v) => !v.estado || String(v.estado).toLowerCase() === 'activo');
+        vehiculosCatalogo = activos.map((v) => ({
+          ...v,
+          patenteLimpia: limpiarPatente6(v.patente),
+          patenteFormateada: formatearPatente(v.patente),
+          resumen: describirVehiculo(v)
+        }));
+
+        const badgeCount = document.getElementById('contador-vehiculos-catalogo');
+        if (badgeCount) {
+          badgeCount.textContent = `${vehiculosCatalogo.length} en flota`;
+        }
+
+        const dl = document.getElementById('lista-vehiculos-patente');
+        dl.innerHTML = vehiculosCatalogo
+          .map((v) => `<option value="${v.patenteFormateada}">${v.resumen}</option>`)
+          .join('');
+      }
+    }
+
+    function buscarVehiculoPorEntrada(rawValor) {
+      const limpia = limpiarPatente6(rawValor);
+      return vehiculosCatalogo.find((v) => v.patenteLimpia === limpia) || null;
+    }
+
+    const inputPatente = document.getElementById('carga-patente');
+    const previewVehiculo = document.getElementById('detalle-vehiculo-preview');
+
+    inputPatente.addEventListener('input', (e) => {
+      const formateada = formatearPatente(e.target.value);
+      e.target.value = formateada;
+
+      const vehiculo = buscarVehiculoPorEntrada(formateada);
+      if (vehiculo) {
+        previewVehiculo.textContent = `${vehiculo.patenteFormateada} — ${vehiculo.resumen}`;
+        previewVehiculo.className = 'text-xs font-bold text-icps-green truncate';
+      } else if (validarPatenteChilena(formateada)) {
+        previewVehiculo.textContent = `Patente válida (${formateada}) — No registrada en catálogo`;
+        previewVehiculo.className = 'text-xs font-semibold text-amber-300 truncate';
+      } else {
+        previewVehiculo.textContent = 'Sin selección';
+        previewVehiculo.className = 'text-xs font-bold text-icps-cyan truncate';
+      }
+    });
+
+    const inputLitros = document.getElementById('carga-litros');
+    const inputMonto = document.getElementById('carga-monto');
+    const previewPrecioLitro = document.getElementById('precio-litro-preview');
+
+    function actualizarPrecioLitro() {
+      const litros = Number(inputLitros.value);
+      const monto = Number(inputMonto.value);
+      if (litros > 0 && monto > 0) {
+        const precio = Math.round(monto / litros);
+        previewPrecioLitro.textContent = `${formatoPesos(precio)} / L`;
+      } else {
+        previewPrecioLitro.textContent = '$0 / L';
+      }
+    }
+
+    inputLitros.addEventListener('input', actualizarPrecioLitro);
+    inputMonto.addEventListener('input', actualizarPrecioLitro);
+
+    async function cargarHistorialReciente() {
+      const { data, error } = await db
+        .from('cargas_combustible')
+        .select('*')
+        .eq('responsable_id', sesion.id)
+        .limit(8);
+
+      const cont = document.getElementById('lista-cargas-recientes');
+      const badge = document.getElementById('contador-cargas-txt');
+
+      if (error) {
+        cont.innerHTML = `<p class="text-red-400">Error al cargar historial: ${error.message}</p>`;
+        return;
+      }
+
+      const filas = Array.isArray(data) ? data : [];
+      badge.textContent = `${filas.length}`;
+
+      if (!filas.length) {
+        cont.innerHTML = '<p class="text-gray-400">Aún no hay cargas registradas para tu usuario.</p>';
+        return;
+      }
+
+      cont.innerHTML = filas
+        .map((c) => {
+          const litrosNum = Number(c.litros || 0);
+          const montoNum = Number(c.monto_total || 0);
+          const precioCalc = c.precio_litro
+            ? Math.round(Number(c.precio_litro))
+            : (litrosNum > 0 ? Math.round(montoNum / litrosNum) : 0);
+
+          return `
+            <div class="bg-gray-900/90 border border-gray-800 rounded-xl p-3 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-white font-mono">${formatearPatente(c.patente)}</span>
+                <span class="text-sm font-black text-icps-green">${formatoPesos(montoNum)}</span>
+              </div>
+              <p class="text-xs font-semibold text-icps-cyan">${c.servicentro || 'Sin servicentro'}</p>
+              ${c.observaciones ? `<p class="text-gray-200">${c.observaciones}</p>` : ''}
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-400 pt-0.5">
+                <span>${litrosNum.toLocaleString('es-CL')} L · ${formatoPesos(precioCalc)}/L</span>
+                <span>Km: ${c.kilometraje ? Number(c.kilometraje).toLocaleString('es-CL') : '—'}${c.num_documento ? ` · ${c.num_documento}` : ''}</span>
+              </div>
+            </div>`;
+        })
+        .join('');
+    }
+
+    async function inicializarModuloCombustible() {
+      await Promise.all([
+        cargarCatalogoVehiculos(),
+        cargarHistorialReciente()
+      ]);
+    }
+
+    document.getElementById('form-combustible').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('carga-error');
+      const btn = document.getElementById('btn-guardar-carga');
+      const estadoGps = document.getElementById('gps-carga-estado');
+      const mapaGps = document.getElementById('gps-carga-mapa');
+      errEl.classList.add('hidden');
+
+      const patenteLimpia = limpiarPatente6(inputPatente.value);
+      const vehiculoCatalogo = buscarVehiculoPorEntrada(inputPatente.value);
+      const patenteParaDb = vehiculoCatalogo
+        ? vehiculoCatalogo.patente
+        : formatearPatente(inputPatente.value);
+
+      const servicentro = document.getElementById('carga-servicentro').value.trim();
+      const observaciones = document.getElementById('carga-observaciones').value.trim();
+      const litros = Number(inputLitros.value);
+      const montoTotal = Number(inputMonto.value);
+      const kilometraje = Number(document.getElementById('carga-km').value);
+      const numDocumento = document.getElementById('carga-documento').value.trim().toUpperCase() || null;
+
+      if (!validarPatenteChilena(patenteLimpia)) {
+        errEl.textContent = 'Patente inválida. Usa formato chileno (ej: KLPW-45 o AB-1234).';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (!servicentro) {
+        errEl.textContent = 'Indica el servicentro o estación de servicio.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (!observaciones) {
+        errEl.textContent = 'Indica la ubicación o detalle de la carga (ej: sector o ciudad).';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (!(litros > 0) || !(montoTotal > 0)) {
+        errEl.textContent = 'Los litros y el monto total deben ser mayores a cero.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Consultando GPS y guardando...';
+      estadoGps.textContent = 'Obteniendo coordenada...';
+
+      const gps = await obtenerCoordenadaNoBloqueante();
+      if (gps.latitud !== null) {
+        estadoGps.textContent = `GPS: ${gps.latitud}, ${gps.longitud}`;
+        mapaGps.innerHTML = `<a href="https://www.google.com/maps?q=${gps.latitud},${gps.longitud}" target="_blank" rel="noopener" class="text-icps-cyan underline font-mono">Ver punto en Google Maps</a>`;
+        mapaGps.classList.remove('hidden');
+      } else {
+        estadoGps.textContent = 'Sin GPS / no autorizado (no bloquea registro)';
+        mapaGps.classList.add('hidden');
+      }
+
+      const payload = {
+        patente: patenteParaDb,
+        responsable_id: sesion.id,
+        fecha_hora: new Date().toISOString(),
+        servicentro,
+        litros,
+        monto_total: montoTotal,
+        kilometraje,
+        num_documento: numDocumento,
+        observaciones
+      };
+
+      const { error } = await db.from('cargas_combustible').insert(payload);
+
+      btn.disabled = false;
+      btn.textContent = 'Guardar Carga de Combustible';
+
+      if (error) {
+        errEl.textContent = `Error al guardar carga: ${error.message}`;
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      document.getElementById('form-combustible').reset();
+      previewVehiculo.textContent = 'Sin selección';
+      previewVehiculo.className = 'text-xs font-bold text-icps-cyan truncate';
+      previewPrecioLitro.textContent = '$0 / L';
+      mostrarToast('Carga de combustible registrada correctamente.');
+      await cargarHistorialReciente();
+    });
+  </script>
+</body>
+</html>

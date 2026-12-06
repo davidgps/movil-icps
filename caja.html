@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0B1120" />
+  <title>ICPS SpA | Caja Chica - DPS Software</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            icps: {
+              cyan: '#00A8B5',
+              green: '#1DB936',
+              dark: '#0B1120',
+              card: '#111827'
+            },
+            dps: {
+              red: '#DC2626'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0B1120;
+      color: #F3F4F6;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .glass-card {
+      background: rgba(17, 24, 39, 0.94);
+      border: 1px solid #1F2937;
+    }
+    input, textarea, select {
+      color-scheme: dark;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between max-w-md mx-auto w-full">
+
+  <!-- ==================== ENCABEZADO ==================== -->
+  <header class="sticky top-0 z-30 bg-icps-dark/95 backdrop-blur border-b border-gray-800 px-4 py-3 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <a href="index.html" class="bg-white/95 rounded-lg px-2 py-1 shrink-0">
+        <img src="ICPS-SPA.png" alt="Logo I.C.P.S. SpA" class="h-8 w-auto object-contain" />
+      </a>
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">CAJA CHICA</span>
+        </div>
+        <p id="header-user-name" class="text-xs text-gray-300 font-medium truncate mt-0.5"></p>
+      </div>
+    </div>
+
+    <a href="index.html"
+      class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 shrink-0">
+      Menú
+    </a>
+  </header>
+
+  <main class="p-4 space-y-4 flex-1">
+
+    <!-- Reloj Chile -->
+    <div class="glass-card rounded-xl px-3.5 py-2 flex items-center justify-between text-xs">
+      <span class="text-gray-400 flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-icps-green animate-pulse"></span>
+        Hora Chile
+      </span>
+      <span id="live-clock" class="font-mono font-semibold text-icps-cyan">--/--/---- --:--:--</span>
+    </div>
+
+    <!-- ==================== RESUMEN DE SALDO (VERDE POSITIVO / ROJO NEGATIVO) ==================== -->
+    <section id="tarjeta-saldo-caja" class="glass-card rounded-2xl p-4 border border-gray-800 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-gray-400">Saldo Caja Chica Trabajador</span>
+        <span id="badge-estado-saldo" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-gray-800 text-gray-300">
+          Calculando...
+        </span>
+      </div>
+
+      <p id="saldo-actual-monto" class="text-2xl font-black font-mono text-gray-200">$0</p>
+      <p id="saldo-actual-explicacion" class="text-xs text-gray-300"></p>
+
+      <div id="alerta-sin-fondo" class="hidden text-xs text-red-300 bg-red-950/60 border border-red-700/60 rounded-xl p-2.5">
+        Atención: Se registran rendiciones superiores al fondo asignado o sin asignación previa; el saldo en rojo indica monto a favor del trabajador o rendición sin fondo.
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-800 text-xs">
+        <div class="bg-gray-900/80 rounded-xl px-3 py-2">
+          <p class="text-[10px] uppercase text-gray-400">Total Entregas</p>
+          <p id="total-entregas-txt" class="font-bold text-icps-green font-mono">$0</p>
+        </div>
+        <div class="bg-gray-900/80 rounded-xl px-3 py-2">
+          <p class="text-[10px] uppercase text-gray-400">Total Rendiciones</p>
+          <p id="total-rendiciones-txt" class="font-bold text-red-400 font-mono">$0</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== FORMULARIO RENDICIÓN DE GASTOS ==================== -->
+    <form id="form-caja-chica" class="glass-card rounded-2xl p-4 space-y-4">
+      <div>
+        <h1 class="text-lg font-extrabold text-white">Registrar Gasto / Rendición</h1>
+        <p class="text-xs text-gray-400">Ingresa gastos respaldados en terreno (asignaciones de fondo desde PC)</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Tipo Movimiento</label>
+          <select id="caja-tipo"
+            class="w-full px-3 py-3 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-icps-cyan">
+            <option value="Rendición" selected>Rendición</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Categoría</label>
+          <select id="caja-categoria"
+            class="w-full px-3 py-3 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-icps-cyan">
+            <option value="Colación">Colación</option>
+            <option value="Peajes">Peajes</option>
+            <option value="Ferretería / Insumos">Ferretería / Insumos</option>
+            <option value="Estacionamiento">Estacionamiento</option>
+            <option value="Otro">Otro</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Monto Gasto ($)</label>
+          <input id="caja-monto" type="number" step="1" min="1" placeholder="Ej: 15000" required
+            class="w-full px-3.5 py-3 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-icps-cyan" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">N° Boleta / Respaldo</label>
+          <input id="caja-documento" type="text" placeholder="Ej: BOL-33219"
+            class="w-full px-3.5 py-3 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm uppercase focus:outline-none focus:border-icps-cyan" />
+        </div>
+      </div>
+
+      <!-- Patente opcional asociada al gasto -->
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <label class="block text-xs font-semibold text-gray-300 uppercase">Patente Vehículo (Opcional)</label>
+          <span id="contador-vehiculos-catalogo" class="text-[11px] text-gray-400"></span>
+        </div>
+        <input id="caja-patente" type="text" maxlength="7" list="lista-vehiculos-patente"
+          autocomplete="off" placeholder="Ej: KLPW-45 (si aplica)"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white uppercase font-mono text-sm tracking-wider focus:outline-none focus:border-icps-cyan" />
+        <datalist id="lista-vehiculos-patente"></datalist>
+        <p id="detalle-vehiculo-preview" class="text-[11px] text-gray-400 truncate">Sin vehículo asociado</p>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-gray-300 uppercase mb-1">Descripción / Detalle del Gasto</label>
+        <textarea id="caja-descripcion" rows="2" required
+          placeholder="Ej: Colación cuadrilla en terreno / Peaje troncal / Detalle del gasto"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-icps-cyan"></textarea>
+      </div>
+
+      <!-- Proyección inmediata del saldo antes de guardar -->
+      <div class="bg-gray-900/80 border border-gray-800 rounded-xl px-3.5 py-2.5 flex items-center justify-between text-xs">
+        <span class="text-gray-400">Saldo proyectado al guardar:</span>
+        <span id="saldo-proyectado-txt" class="font-mono font-bold text-gray-200">$0</span>
+      </div>
+
+      <p id="caja-error" class="hidden text-xs text-red-400 bg-red-950/50 border border-red-800/60 rounded-lg p-3"></p>
+
+      <button type="submit" id="btn-guardar-caja"
+        class="w-full py-3.5 rounded-xl font-bold text-white bg-gradient-to-r from-icps-cyan to-icps-green hover:opacity-95 transition shadow-lg shadow-icps-cyan/20">
+        Guardar Rendición de Gasto
+      </button>
+    </form>
+
+    <!-- ==================== HISTORIAL DE MOVIMIENTOS ==================== -->
+    <section class="glass-card rounded-2xl p-4 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-gray-300">Historial de Movimientos</h2>
+        <span id="contador-movimientos-txt" class="text-xs font-bold text-icps-cyan">0</span>
+      </div>
+      <div id="lista-movimientos-caja" class="space-y-2 text-xs">
+        <p class="text-gray-400">Cargando movimientos...</p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="p-4 text-center flex flex-col items-center gap-1">
+    <div class="inline-flex items-center justify-center px-3 py-1.5 rounded-xl bg-white/95 border border-dps-red/30">
+      <img src="dps-software.png" alt="DPS Software - Integrando Soluciones" class="h-7 w-auto object-contain" />
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script>
+    const sesion = exigirSesion();
+    let vehiculosCatalogo = [];
+    let movimientosCaja = [];
+    let saldoActualNeto = 0;
+
+    if (sesion) {
+      pintarEncabezadoTerreno(sesion);
+      iniciarRelojChile('live-clock');
+      inicializarModuloCajaChica();
+    }
+
+    function describirVehiculo(v) {
+      const partes = [
+        v.marca,
+        v.modelo,
+        v.anio || v.año,
+        v.tipo || v.tipo_vehiculo || v.descripcion || v.nombre
+      ].filter(Boolean);
+      return partes.length ? partes.join(' · ') : 'Vehículo registrado';
+    }
+
+    async function cargarCatalogoVehiculos() {
+      const { data, error } = await db
+        .from('vehiculos')
+        .select('*')
+        .order('patente', { ascending: true });
+
+      if (!error && Array.isArray(data)) {
+        const activos = data.filter((v) => !v.estado || String(v.estado).toLowerCase() === 'activo');
+        vehiculosCatalogo = activos.map((v) => ({
+          ...v,
+          patenteLimpia: limpiarPatente6(v.patente),
+          patenteFormateada: formatearPatente(v.patente),
+          resumen: describirVehiculo(v)
+        }));
+
+        const badgeCount = document.getElementById('contador-vehiculos-catalogo');
+        if (badgeCount) {
+          badgeCount.textContent = `${vehiculosCatalogo.length} en flota`;
+        }
+
+        const dl = document.getElementById('lista-vehiculos-patente');
+        dl.innerHTML = vehiculosCatalogo
+          .map((v) => `<option value="${v.patenteFormateada}">${v.resumen}</option>`)
+          .join('');
+      }
+    }
+
+    function buscarVehiculoPorEntrada(rawValor) {
+      const limpia = limpiarPatente6(rawValor);
+      return vehiculosCatalogo.find((v) => v.patenteLimpia === limpia) || null;
+    }
+
+    const inputPatente = document.getElementById('caja-patente');
+    const previewVehiculo = document.getElementById('detalle-vehiculo-preview');
+
+    inputPatente.addEventListener('input', (e) => {
+      if (!e.target.value.trim()) {
+        previewVehiculo.textContent = 'Sin vehículo asociado';
+        previewVehiculo.className = 'text-[11px] text-gray-400 truncate';
+        return;
+      }
+      const formateada = formatearPatente(e.target.value);
+      e.target.value = formateada;
+      const vehiculo = buscarVehiculoPorEntrada(formateada);
+      if (vehiculo) {
+        previewVehiculo.textContent = `${vehiculo.patenteFormateada} — ${vehiculo.resumen}`;
+        previewVehiculo.className = 'text-[11px] font-semibold text-icps-green truncate';
+      } else if (validarPatenteChilena(formateada)) {
+        previewVehiculo.textContent = `Patente válida (${formateada})`;
+        previewVehiculo.className = 'text-[11px] font-semibold text-amber-300 truncate';
+      } else {
+        previewVehiculo.textContent = 'Patente en edición';
+        previewVehiculo.className = 'text-[11px] text-gray-400 truncate';
+      }
+    });
+
+    function esEntrega(tipoMov) {
+      return String(tipoMov || '').trim().toLowerCase() === 'entrega';
+    }
+
+    function formatearSaldoConSigno(valor) {
+      const num = Math.round(Number(valor) || 0);
+      if (num < 0) {
+        return `-${formatoPesos(Math.abs(num))}`;
+      }
+      return formatoPesos(num);
+    }
+
+    function aplicarEstiloSaldo(elMonto, elBadge, elExplicacion, tarjeta, alertaSinFondo, saldoNeto, totalEntregas) {
+      const saldo = Math.round(Number(saldoNeto) || 0);
+      elMonto.textContent = formatearSaldoConSigno(saldo);
+
+      if (saldo > 0) {
+        elMonto.className = 'text-2xl font-black font-mono text-icps-green';
+        elBadge.textContent = 'SALDO A FAVOR (VERDE)';
+        elBadge.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-icps-green/20 text-icps-green border border-icps-green/30';
+        elExplicacion.textContent = 'Saldo positivo: dinero disponible a favor del fondo asignado.';
+        tarjeta.className = 'glass-card rounded-2xl p-4 border border-icps-green/40 space-y-2';
+        alertaSinFondo.classList.add('hidden');
+      } else if (saldo < 0) {
+        elMonto.className = 'text-2xl font-black font-mono text-red-400';
+        elBadge.textContent = totalEntregas <= 0 ? 'RENDICIÓN SIN FONDO (ROJO)' : 'MONTO A FAVOR TRABAJADOR (ROJO)';
+        elBadge.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/40';
+        elExplicacion.textContent = totalEntregas <= 0
+          ? 'Saldo negativo: se está rindiendo caja chica sin fondo asignado o superando el monto entregado.'
+          : 'Saldo negativo: rendiciones superan las entregas registradas; corresponde reembolso al trabajador.';
+        tarjeta.className = 'glass-card rounded-2xl p-4 border border-red-500/40 space-y-2';
+        alertaSinFondo.classList.remove('hidden');
+      } else {
+        elMonto.className = 'text-2xl font-black font-mono text-gray-200';
+        elBadge.textContent = 'SALDO CERO';
+        elBadge.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-gray-800 text-gray-300 border border-gray-700';
+        elExplicacion.textContent = 'Entregas y rendiciones se encuentran equilibradas en $0.';
+        tarjeta.className = 'glass-card rounded-2xl p-4 border border-gray-800 space-y-2';
+        alertaSinFondo.classList.add('hidden');
+      }
+    }
+
+    const selectTipo = document.getElementById('caja-tipo');
+    const inputMonto = document.getElementById('caja-monto');
+    const previewProyectado = document.getElementById('saldo-proyectado-txt');
+
+    function actualizarProyeccionSaldo() {
+      const montoIngresado = Number(inputMonto.value);
+      if (!(montoIngresado > 0)) {
+        previewProyectado.textContent = formatearSaldoConSigno(saldoActualNeto);
+        previewProyectado.className = saldoActualNeto > 0
+          ? 'font-mono font-bold text-icps-green'
+          : (saldoActualNeto < 0 ? 'font-mono font-bold text-red-400' : 'font-mono font-bold text-gray-200');
+        return;
+      }
+      const delta = esEntrega(selectTipo.value) ? montoIngresado : -montoIngresado;
+      const proyectado = saldoActualNeto + delta;
+      previewProyectado.textContent = formatearSaldoConSigno(proyectado);
+      previewProyectado.className = proyectado > 0
+        ? 'font-mono font-bold text-icps-green'
+        : (proyectado < 0 ? 'font-mono font-bold text-red-400' : 'font-mono font-bold text-gray-200');
+    }
+
+    selectTipo.addEventListener('change', actualizarProyeccionSaldo);
+    inputMonto.addEventListener('input', actualizarProyeccionSaldo);
+
+    async function cargarMovimientosYCalcularSaldo() {
+      const { data, error } = await db
+        .from('caja_chica_movimientos')
+        .select('*')
+        .eq('trabajador_id', sesion.id)
+        .order('fecha_hora', { ascending: false });
+
+      const contLista = document.getElementById('lista-movimientos-caja');
+      const badgeCount = document.getElementById('contador-movimientos-txt');
+
+      if (error) {
+        contLista.innerHTML = `<p class="text-red-400">Error al consultar caja chica: ${error.message}</p>`;
+        return;
+      }
+
+      movimientosCaja = Array.isArray(data) ? data : [];
+      badgeCount.textContent = `${movimientosCaja.length}`;
+
+      let totalEntregas = 0;
+      let totalRendiciones = 0;
+
+      movimientosCaja.forEach((m) => {
+        const val = Math.abs(Number(m.monto) || 0);
+        if (esEntrega(m.tipo_movimiento)) {
+          totalEntregas += val;
+        } else {
+          totalRendiciones += val;
+        }
+      });
+
+      saldoActualNeto = totalEntregas - totalRendiciones;
+
+      document.getElementById('total-entregas-txt').textContent = formatoPesos(totalEntregas);
+      document.getElementById('total-rendiciones-txt').textContent = formatoPesos(totalRendiciones);
+
+      aplicarEstiloSaldo(
+        document.getElementById('saldo-actual-monto'),
+        document.getElementById('badge-estado-saldo'),
+        document.getElementById('saldo-actual-explicacion'),
+        document.getElementById('tarjeta-saldo-caja'),
+        document.getElementById('alerta-sin-fondo'),
+        saldoActualNeto,
+        totalEntregas
+      );
+
+      actualizarProyeccionSaldo();
+
+      if (!movimientosCaja.length) {
+        contLista.innerHTML = '<p class="text-gray-400">Aún no hay movimientos registrados para este trabajador.</p>';
+        return;
+      }
+
+      contLista.innerHTML = movimientosCaja
+        .map((m) => {
+          const esEnt = esEntrega(m.tipo_movimiento);
+          const montoNum = Math.abs(Number(m.monto) || 0);
+          const signoPrefijo = esEnt ? '+' : '-';
+          const colorMonto = esEnt ? 'text-icps-green' : 'text-red-400';
+          const badgeTipo = esEnt
+            ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-icps-green/20 text-icps-green">Entrega</span>'
+            : '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-red-500/20 text-red-400">Rendición</span>';
+
+          return `
+            <div class="bg-gray-900/90 border border-gray-800 rounded-xl p-3 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  ${badgeTipo}
+                  <span class="font-semibold text-icps-cyan">${m.categoria || 'General'}</span>
+                </div>
+                <span class="text-sm font-black font-mono ${colorMonto}">${signoPrefijo}${formatoPesos(montoNum)}</span>
+              </div>
+              <p class="text-gray-200">${m.descripcion || ''}</p>
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-gray-400 pt-0.5">
+                <span>${formatearFechaHoraChile(m.fecha_hora)}</span>
+                <span>${m.num_documento ? `Doc: ${m.num_documento}` : 'Sin doc.'}${m.patente ? ` · ${formatearPatente(m.patente)}` : ''}</span>
+              </div>
+            </div>`;
+        })
+        .join('');
+    }
+
+    async function inicializarModuloCajaChica() {
+      await Promise.all([
+        cargarCatalogoVehiculos(),
+        cargarMovimientosYCalcularSaldo()
+      ]);
+    }
+
+    document.getElementById('form-caja-chica').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('caja-error');
+      const btn = document.getElementById('btn-guardar-caja');
+      errEl.classList.add('hidden');
+
+      const tipoMovimiento = 'Rendición';
+      const categoria = document.getElementById('caja-categoria').value;
+      const monto = Number(inputMonto.value);
+      const numDocumento = document.getElementById('caja-documento').value.trim().toUpperCase() || null;
+      const descripcion = document.getElementById('caja-descripcion').value.trim();
+
+      const rawPatente = inputPatente.value.trim();
+      let patenteParaDb = null;
+      if (rawPatente) {
+        const patenteLimpia = limpiarPatente6(rawPatente);
+        if (!validarPatenteChilena(patenteLimpia)) {
+          errEl.textContent = 'La patente ingresada no tiene un formato chileno válido (ej: KLPW-45).';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        const vehiculoCatalogo = buscarVehiculoPorEntrada(rawPatente);
+        patenteParaDb = vehiculoCatalogo ? vehiculoCatalogo.patente : formatearPatente(rawPatente);
+      }
+
+      if (!(monto > 0)) {
+        errEl.textContent = 'Ingresa un monto mayor a cero.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (!descripcion) {
+        errEl.textContent = 'Escribe una descripción o detalle del gasto.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Guardando rendición...';
+
+      const payload = {
+        trabajador_id: sesion.id,
+        patente: patenteParaDb,
+        fecha_hora: new Date().toISOString(),
+        tipo_movimiento: tipoMovimiento,
+        categoria,
+        monto,
+        descripcion,
+        num_documento: numDocumento,
+        registrado_por: 'Terreno'
+      };
+
+      const { error } = await db.from('caja_chica_movimientos').insert(payload);
+
+      btn.disabled = false;
+      btn.textContent = 'Guardar Rendición de Gasto';
+
+      if (error) {
+        errEl.textContent = `Error al guardar rendición: ${error.message}`;
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      document.getElementById('form-caja-chica').reset();
+      document.getElementById('caja-tipo').value = 'Rendición';
+      previewVehiculo.textContent = 'Sin vehículo asociado';
+      previewVehiculo.className = 'text-[11px] text-gray-400 truncate';
+      mostrarToast('Rendición de gasto registrada.');
+      await cargarMovimientosYCalcularSaldo();
+    });
+  </script>
+</body>
+</html>
