@@ -116,6 +116,17 @@ function formatearSaldoConSigno(valor) {
   return formatoPesos(num);
 }
 
+function obtenerPeriodoMesChile(fecha = new Date()) {
+  const partes = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Santiago',
+    year: 'numeric',
+    month: '2-digit'
+  }).formatToParts(fecha);
+  const anio = partes.find((p) => p.type === 'year')?.value || '2026';
+  const mes = partes.find((p) => p.type === 'month')?.value || '01';
+  return `${anio}-${mes}`;
+}
+
 function formatearFechaHoraChile(isoString) {
   if (!isoString) return '—';
   const fecha = new Date(isoString);
