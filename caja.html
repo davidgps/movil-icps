@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0B1120" />
+  <title>ICPS SpA | Caja Chica - DPS Software</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" href="icono-icps.png" />
   <link rel="apple-touch-icon" href="icono-icps.png" />
-  <title>ICPS SpA | Caja Chica - DPS Software</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
@@ -185,7 +185,7 @@
     <!-- ==================== HISTORIAL DE MOVIMIENTOS ==================== -->
     <section class="glass-card rounded-2xl p-4 space-y-2.5">
       <div class="flex items-center justify-between">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-gray-300">Historial de Movimientos</h2>
+        <h2 class="text-xs font-bold uppercase tracking-wider text-gray-300">Historial de Movimientos (Ciclo Abierto)</h2>
         <span id="contador-movimientos-txt" class="text-xs font-bold text-icps-cyan">0</span>
       </div>
       <div id="lista-movimientos-caja" class="space-y-2 text-xs">
@@ -284,14 +284,6 @@
       return String(tipoMov || '').trim().toLowerCase() === 'entrega';
     }
 
-    function formatearSaldoConSigno(valor) {
-      const num = Math.round(Number(valor) || 0);
-      if (num < 0) {
-        return `-${formatoPesos(Math.abs(num))}`;
-      }
-      return formatoPesos(num);
-    }
-
     function aplicarEstiloSaldo(elMonto, elBadge, elExplicacion, tarjeta, alertaSinFondo, saldoNeto, totalEntregas) {
       const saldo = Math.round(Number(saldoNeto) || 0);
       elMonto.textContent = formatearSaldoConSigno(saldo);
@@ -351,6 +343,7 @@
         .from('caja_chica_movimientos')
         .select('*')
         .eq('trabajador_id', sesion.id)
+        .eq('estado_cierre', 'Abierto')
         .order('fecha_hora', { ascending: false });
 
       const contLista = document.getElementById('lista-movimientos-caja');
@@ -394,7 +387,7 @@
       actualizarProyeccionSaldo();
 
       if (!movimientosCaja.length) {
-        contLista.innerHTML = '<p class="text-gray-400">Aún no hay movimientos registrados para este trabajador.</p>';
+        contLista.innerHTML = '<p class="text-gray-400">Aún no hay movimientos abiertos en este ciclo.</p>';
         return;
       }
 
@@ -474,10 +467,13 @@
       btn.disabled = true;
       btn.textContent = 'Guardando rendición...';
 
+      const ahoraIso = new Date().toISOString();
       const payload = {
         trabajador_id: sesion.id,
         patente: patenteParaDb,
-        fecha_hora: new Date().toISOString(),
+        fecha_hora: ahoraIso,
+        periodo_mes: obtenerPeriodoMesChile(new Date(ahoraIso)),
+        estado_cierre: 'Abierto',
         tipo_movimiento: tipoMovimiento,
         categoria,
         monto,

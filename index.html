@@ -323,7 +323,8 @@
       const { data: movs } = await db
         .from('caja_chica_movimientos')
         .select('tipo_movimiento, monto')
-        .eq('trabajador_id', usuario.id);
+        .eq('trabajador_id', usuario.id)
+        .eq('estado_cierre', 'Abierto');
 
       let saldoNeto = 0;
       (movs || []).forEach((m) => {
