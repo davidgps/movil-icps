@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0B1120" />
+  <title>ICPS SpA | App Terreno - DPS Software</title>
+  <link rel="icon" type="image/x-icon" href="icono-icps.ico" />
+  <link rel="icon" type="image/png" href="icono-icps.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            icps: {
+              cyan: '#00A8B5',
+              green: '#1DB936',
+              dark: '#0B1120',
+              card: '#111827'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0B1120;
+      color: #F3F4F6;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .panel-card {
+      background: rgba(17, 24, 39, 0.96);
+      border: 1px solid #1F2937;
+    }
+    input { color-scheme: dark; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <div id="movil-header-slot"></div>
+
+  <main class="max-w-lg mx-auto w-full px-4 py-5 space-y-5 flex-1">
+
+    <!-- PANTALLA 1: BIENVENIDA CON LOGOS Y LOGIN RUT + PIN -->
+    <section id="vista-login-movil" class="panel-card rounded-3xl p-6 space-y-5 shadow-2xl">
+      <div class="flex flex-col items-center text-center space-y-3 pt-1">
+        <div class="bg-white rounded-2xl px-5 py-3 shadow-lg border border-icps-cyan/30">
+          <img src="icps-spa.png" alt="Logo I.C.P.S. SpA" class="h-14 w-auto object-contain mx-auto" />
+        </div>
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-icps-cyan/15 text-icps-cyan border border-icps-cyan/30">
+            Operaciones en Terreno
+          </span>
+          <h1 class="text-xl font-black text-white mt-1.5">Ingreso App Móvil</h1>
+          <p class="text-xs text-gray-400">Ingresa tu RUT (se filtra automáticamente) y tu PIN</p>
+        </div>
+      </div>
+
+      <form id="form-login-movil" class="space-y-4" autocomplete="off">
+        <div class="relative">
+          <label for="movil-login-rut" class="block text-xs font-bold uppercase text-gray-300 mb-1">
+            RUT Trabajador *
+          </label>
+          <input id="movil-login-rut" type="text" inputmode="text" required placeholder="Ej: 13.785.742-1"
+            class="w-full px-4 py-3 rounded-2xl bg-gray-900 border border-gray-700 text-white font-mono text-base focus:outline-none focus:border-icps-cyan" />
+          <div id="sugerencias-login-rut"
+            class="hidden absolute left-0 right-0 mt-1 rounded-2xl bg-gray-950 border border-icps-cyan/50 shadow-2xl max-h-48 overflow-y-auto z-30"></div>
+          <p id="movil-login-nombre-preview" class="text-xs font-semibold text-icps-green mt-1.5 min-h-[1rem]"></p>
+        </div>
+
+        <div>
+          <label for="movil-login-pin" class="block text-xs font-bold uppercase text-gray-300 mb-1">
+            Clave / PIN *
+          </label>
+          <input id="movil-login-pin" type="password" inputmode="numeric" required placeholder="••••"
+            class="w-full px-4 py-3 rounded-2xl bg-gray-900 border border-gray-700 text-white font-mono text-base tracking-widest focus:outline-none focus:border-icps-cyan" />
+        </div>
+
+        <p id="movil-login-error" class="hidden text-xs text-red-400 bg-red-950/60 border border-red-800/70 rounded-xl p-3"></p>
+
+        <button type="submit" id="btn-ingresar-movil"
+          class="w-full py-3.5 rounded-2xl font-black text-sm text-icps-dark bg-gradient-to-r from-icps-cyan to-icps-green active:scale-[0.99] transition shadow-lg">
+          Ingresar a Terreno
+        </button>
+      </form>
+    </section>
+
+    <!-- PANTALLA 2: MENÚ PRINCIPAL CON 3 BOTONES GRANDES -->
+    <section id="vista-menu-movil" class="hidden space-y-4">
+      <div class="panel-card rounded-3xl p-5 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-icps-green/15 text-icps-green">
+            Sesión Activa
+          </span>
+          <h2 id="menu-trabajador-nombre" class="text-lg font-black text-white truncate mt-1">—</h2>
+          <p id="menu-trabajador-detalle" class="text-xs text-gray-400 font-mono truncate">—</p>
+        </div>
+        <div class="bg-white/95 rounded-xl px-2.5 py-1.5 shrink-0">
+          <img src="icps-spa.png" alt="ICPS SpA" class="h-8 w-auto object-contain" />
+        </div>
+      </div>
+
+      <div class="space-y-3.5">
+        <a id="card-btn-bitacora" href="movil-bitacora.html"
+          class="block panel-card hover:border-icps-cyan/60 active:scale-[0.99] transition rounded-3xl p-5 border-l-4 border-l-icps-cyan">
+          <div class="flex items-center gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-icps-cyan/15 border border-icps-cyan/40 flex items-center justify-center text-icps-cyan shrink-0">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+              </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+              <span class="text-[10px] font-bold uppercase text-icps-cyan">Módulo 1 · Terreno</span>
+              <h3 class="text-lg font-black text-white">Bitácora y Ruta</h3>
+              <p class="text-xs text-gray-400 mt-0.5">Asistencia, cuadrilla en vehículo y puntos GPS del día</p>
+            </div>
+            <span class="text-icps-cyan font-black text-lg">›</span>
+          </div>
+        </a>
+
+        <a id="card-btn-combustible" href="movil-combustible.html"
+          class="block panel-card hover:border-icps-green/60 active:scale-[0.99] transition rounded-3xl p-5 border-l-4 border-l-icps-green">
+          <div class="flex items-center gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-icps-green/15 border border-icps-green/40 flex items-center justify-center text-icps-green shrink-0">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+              </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+              <span class="text-[10px] font-bold uppercase text-icps-green">Módulo 2 · Flota</span>
+              <h3 class="text-lg font-black text-white">Cargas de Combustible</h3>
+              <p class="text-xs text-gray-400 mt-0.5">Patente 6 dígitos, servicentro con RUT, litros y kilometraje</p>
+            </div>
+            <span class="text-icps-green font-black text-lg">›</span>
+          </div>
+        </a>
+
+        <a id="card-btn-caja" href="movil-caja-chica.html"
+          class="block panel-card hover:border-amber-400/60 active:scale-[0.99] transition rounded-3xl p-5 border-l-4 border-l-amber-400">
+          <div class="flex items-center gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-amber-300 shrink-0">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
+              </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+              <span class="text-[10px] font-bold uppercase text-amber-300">Módulo 3 · Rendiciones</span>
+              <h3 class="text-lg font-black text-white">Cajas Chicas</h3>
+              <p class="text-xs text-gray-400 mt-0.5">Ingreso de boletas, vales y consulta de saldo asignado</p>
+            </div>
+            <span class="text-amber-300 font-black text-lg">›</span>
+          </div>
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="movil-footer-slot"></div>
+  <div id="movil-bottom-nav-slot"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/nav-movil.js"></script>
+  <script>
+    let trabajadoresMovilCache = [];
+
+    const sesion = inicializarShellMovil({
+      paginaActual: 'inicio',
+      tituloModulo: 'App Terreno'
+    });
+
+    function tieneAccesoMovilEfectivo(trab) {
+      if (!trab || trab.activo === false) return false;
+      const rolLower = String(trab.rol || '').trim().toLowerCase();
+      if (rolLower === 'sin acceso') return false;
+      return Boolean(trab.acceso_movil) || Boolean(trab.acceso_escritorio) || rolLower === 'administrador';
+    }
+
+    function mostrarMenuPrincipal(s) {
+      document.getElementById('vista-login-movil').classList.add('hidden');
+      document.getElementById('vista-menu-movil').classList.remove('hidden');
+      document.getElementById('menu-trabajador-nombre').textContent = s.nombre;
+      document.getElementById('menu-trabajador-detalle').textContent = `${s.rut} · ${s.cargo}`;
+
+      const esAdmin = String(s.rol || '').toLowerCase() === 'administrador';
+      if (!esAdmin && !tienePermisoMovil('movil_bitacora')) document.getElementById('card-btn-bitacora').classList.add('hidden');
+      if (!esAdmin && !tienePermisoMovil('movil_combustible')) document.getElementById('card-btn-combustible').classList.add('hidden');
+      if (!esAdmin && !tienePermisoMovil('movil_caja_chica')) document.getElementById('card-btn-caja').classList.add('hidden');
+    }
+
+    async function cargarTrabajadoresParaLogin() {
+      if (!db) return [];
+      const { data, error } = await db
+        .from('trabajadores')
+        .select('*');
+
+      if (error) {
+        console.error('Error al consultar trabajadores:', error.message);
+        return [];
+      }
+
+      const lista = (Array.isArray(data) ? data : [])
+        .filter((t) => t.activo !== false)
+        .sort((a, b) => String(a.nombre_completo || a.nombre || '').localeCompare(String(b.nombre_completo || b.nombre || ''), 'es'));
+
+      trabajadoresMovilCache = lista;
+      return lista;
+    }
+
+    vincularBuscadorRutNombre({
+      inputRutId: 'movil-login-rut',
+      contenedorSugerenciasId: 'sugerencias-login-rut',
+      obtenerLista: () => trabajadoresMovilCache.map((t) => ({
+        rut: t.rut,
+        nombre: t.nombre_completo || t.nombre || '',
+        extra: t.cargo || t.rol || '',
+        raw: t
+      })),
+      onSeleccionar: (sel) => {
+        const prev = document.getElementById('movil-login-nombre-preview');
+        if (prev) prev.textContent = `Trabajador: ${sel.nombre}`;
+        document.getElementById('movil-login-pin')?.focus();
+      }
+    });
+
+    document.getElementById('movil-login-rut')?.addEventListener('input', (e) => {
+      const rutLimpio = limpiarRutBase(e.target.value);
+      const match = trabajadoresMovilCache.find((t) => limpiarRutBase(t.rut) === rutLimpio);
+      const prev = document.getElementById('movil-login-nombre-preview');
+      if (prev) prev.textContent = match ? `Trabajador: ${match.nombre_completo || match.nombre}` : '';
+    });
+
+    document.getElementById('form-login-movil')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('movil-login-error');
+      const btn = document.getElementById('btn-ingresar-movil');
+      errEl.classList.add('hidden');
+
+      const rutIngresado = formatearRutChileno(document.getElementById('movil-login-rut').value);
+      const pinIngresado = document.getElementById('movil-login-pin').value.trim();
+
+      if (!validarRutChileno(rutIngresado)) {
+        errEl.textContent = 'El RUT ingresado no es válido según dígito verificador chileno.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Verificando...';
+
+      let lista = trabajadoresMovilCache;
+      if (!lista.length) {
+        lista = await cargarTrabajadoresParaLogin();
+      }
+
+      const rutBase = limpiarRutBase(rutIngresado);
+      const encontrado = lista.find((t) => limpiarRutBase(t.rut) === rutBase);
+
+      btn.disabled = false;
+      btn.textContent = 'Ingresar a Terreno';
+
+      if (!encontrado) {
+        errEl.textContent = 'RUT no encontrado o inactivo en la nómina de ICPS SpA.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (!tieneAccesoMovilEfectivo(encontrado)) {
+        errEl.textContent = 'Este trabajador no tiene habilitado el acceso a la App Móvil.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const pinReal = String(encontrado.pin_acceso ?? '').trim();
+      if (!pinReal || pinReal !== pinIngresado) {
+        errEl.textContent = 'PIN o clave incorrecta.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      guardarSesionMovil({
+        ...encontrado,
+        acceso_movil: true
+      });
+      window.location.reload();
+    });
+
+    if (sesion) {
+      mostrarMenuPrincipal(sesion);
+    } else {
+      cargarTrabajadoresParaLogin();
+    }
+  </script>
+</body>
+</html>
+```[cite: 5, 6, 15, 19]
+
+Acuérdate también de revisar que la línea `<script src="js/nav-movil.js"></script>` coincida exactamente con el nombre con que guardaste tu archivo en `js/` (si lo llamaste `nav-mobile.js`, pon `js/nav-mobile.js`)[cite: 6, 19]. ¿Con este `movil.html` completo ya te deja entrar?

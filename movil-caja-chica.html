@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0B1120" />
+  <title>ICPS SpA | Caja Chica Móvil - DPS Software</title>
+  <link rel="icon" type="image/x-icon" href="icono-icps.ico" />
+  <link rel="icon" type="image/png" href="icono-icps.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            icps: {
+              cyan: '#00A8B5',
+              green: '#1DB936',
+              dark: '#0B1120',
+              card: '#111827'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0B1120;
+      color: #F3F4F6;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .panel-card {
+      background: rgba(17, 24, 39, 0.96);
+      border: 1px solid #1F2937;
+    }
+    input, select, textarea { color-scheme: dark; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <div id="movil-header-slot"></div>
+
+  <main class="max-w-lg mx-auto w-full px-4 py-4 space-y-4 flex-1">
+
+    <div id="movil-sin-permiso" class="hidden panel-card rounded-3xl p-6 text-center space-y-3">
+      <h1 class="text-lg font-black text-white">Sin Permiso de Caja Chica</h1>
+      <p class="text-xs text-gray-400">Tu usuario no tiene habilitado el módulo móvil de rendiciones de caja chica.</p>
+      <a href="movil.html" class="inline-block px-4 py-2.5 rounded-2xl text-xs font-bold text-icps-dark bg-gradient-to-r from-icps-cyan to-icps-green">
+        Volver al Inicio Móvil
+      </a>
+    </div>
+
+    <div id="movil-contenido" class="space-y-4">
+
+      <!-- RESUMEN DE CAJA CHICA VIGENTE -->
+      <section class="panel-card rounded-3xl p-5 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-500/15 text-amber-300">
+              Módulo Caja Chica · Terreno
+            </span>
+            <h1 class="text-lg font-black text-white mt-1">Rendición de Boletas y Vales</h1>
+            <p id="caja-estado-fondo" class="text-xs text-gray-400 mt-0.5">Consultando fondo vigente...</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <div class="p-3 rounded-2xl bg-gray-900/90 border border-gray-800">
+            <p class="text-[10px] uppercase font-bold text-gray-400">Asignado</p>
+            <p id="caja-saldo-asignado" class="text-sm font-black font-mono text-white mt-0.5">$0</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-gray-900/90 border border-gray-800">
+            <p class="text-[10px] uppercase font-bold text-gray-400">Rendido</p>
+            <p id="caja-saldo-rendido" class="text-sm font-black font-mono text-icps-cyan mt-0.5">$0</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-gray-900/90 border border-gray-800">
+            <p class="text-[10px] uppercase font-bold text-gray-400">Disponible</p>
+            <p id="caja-saldo-disponible" class="text-sm font-black font-mono text-amber-300 mt-0.5">$0</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- FORMULARIO DE RENDICIÓN -->
+      <section class="panel-card rounded-3xl p-5 space-y-4">
+        <form id="form-caja-chica-movil" class="space-y-3.5" autocomplete="off">
+          <div>
+            <label for="caja-proyecto" class="block text-xs font-bold uppercase text-gray-300 mb-1">Obra / Proyecto *</label>
+            <select id="caja-proyecto" required
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-icps-cyan">
+              <option value="">Cargando obras...</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="caja-fecha-boleta" class="block text-xs font-bold uppercase text-gray-300 mb-1">Fecha Boleta *</label>
+              <input id="caja-fecha-boleta" type="date" required
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-gray-900 border border-gray-700 text-white font-mono text-sm focus:outline-none focus:border-icps-cyan" />
+            </div>
+            <div>
+              <label for="caja-monto" class="block text-xs font-bold uppercase text-gray-300 mb-1">Monto ($) *</label>
+              <input id="caja-monto" type="number" min="1" step="1" required placeholder="Ej: 14500"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-gray-900 border border-gray-700 text-white font-mono text-sm focus:outline-none focus:border-icps-cyan" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="caja-tipo-doc" class="block text-xs font-bold uppercase text-gray-300 mb-1">Tipo Documento *</label>
+              <select id="caja-tipo-doc"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-icps-cyan">
+                <option value="Boleta">Boleta</option>
+                <option value="Factura">Factura</option>
+                <option value="Vale / Recibo">Vale / Recibo</option>
+              </select>
+            </div>
+            <div>
+              <label for="caja-num-doc" class="block text-xs font-bold uppercase text-gray-300 mb-1">N° Documento</label>
+              <input id="caja-num-doc" type="text" placeholder="Opcional"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-gray-900 border border-gray-700 text-white font-mono text-sm focus:outline-none focus:border-icps-cyan" />
+            </div>
+          </div>
+
+          <div>
+            <label for="caja-detalle" class="block text-xs font-bold uppercase text-gray-300 mb-1">Detalle del Gasto *</label>
+            <input id="caja-detalle" type="text" required placeholder="Ej: Pernos, cinta aislante, colación faena"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-icps-cyan" />
+          </div>
+
+          <p id="caja-mensaje" class="hidden text-xs rounded-xl p-3"></p>
+
+          <button type="submit" id="btn-guardar-rendicion"
+            class="w-full py-3.5 rounded-2xl font-black text-sm text-icps-dark bg-gradient-to-r from-icps-cyan to-icps-green active:scale-[0.99] transition shadow-lg">
+            Registrar Boleta / Rendición
+          </button>
+        </form>
+      </section>
+
+      <!-- HISTORIAL RECIENTE DEL FONDO -->
+      <section class="panel-card rounded-3xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-white">Últimas Rendiciones en Este Fondo</h2>
+          <span class="text-[11px] text-gray-400">Orden por fecha boleta</span>
+        </div>
+        <div id="caja-lista-rendiciones" class="space-y-2 text-xs text-gray-400">
+          Sin rendiciones registradas en este fondo.
+        </div>
+      </section>
+
+    </div>
+
+  </main>
+
+  <div id="movil-footer-slot"></div>
+  <div id="movil-bottom-nav-slot"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/nav-movil.js"></script>
+  <script src="js/movil-caja-chica.js"></script>
+</body>
+</html>

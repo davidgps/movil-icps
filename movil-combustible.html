@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0B1120" />
+  <title>ICPS SpA | Combustible Móvil - DPS Software</title>
+  <link rel="icon" type="image/x-icon" href="icono-icps.ico" />
+  <link rel="icon" type="image/png" href="icono-icps.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            icps: {
+              cyan: '#00A8B5',
+              green: '#1DB936',
+              dark: '#0B1120',
+              card: '#111827'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0B1120;
+      color: #F3F4F6;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .panel-card {
+      background: rgba(17, 24, 39, 0.96);
+      border: 1px solid #1F2937;
+    }
+    input, select { color-scheme: dark; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <div id="movil-header-slot"></div>
+
+  <main class="max-w-lg mx-auto w-full px-4 py-4 space-y-4 flex-1">
+
+    <div id="movil-sin-permiso" class="hidden panel-card rounded-3xl p-6 text-center space-y-3">
+      <h1 class="text-lg font-black text-white">Sin Permiso de Combustible</h1>
+      <p class="text-xs text-gray-400">Tu usuario no tiene habilitado el módulo móvil de cargas de combustible.</p>
+      <a href="movil.html" class="inline-block px-4 py-2.5 rounded-2xl text-xs font-bold text-icps-dark bg-gradient-to-r from-icps-cyan to-icps-green">
+        Volver al Inicio Móvil
+      </a>
+    </div>
+
+    <div id="movil-contenido" class="space-y-4">
+      <section class="panel-card rounded-3xl p-5 space-y-4">
+        <div>
+          <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-icps-green/15 text-icps-green">
+            Módulo Combustible · Terreno
+          </span>
+          <h1 class="text-lg font-black text-white mt-1">Registrar Carga de Combustible</h1>
+          <p class="text-xs text-gray-400">Patente de 6 caracteres, servicentro con filtro predictivo y kilometraje</p>
+        </div>
+
+        <form id="form-combustible-movil" class="space-y-3.5" autocomplete="off">
+          <div>
+            <label for="comb-proyecto" class="block text-xs font-bold uppercase text-gray-300 mb-1">Obra / Proyecto *</label>
+            <select id="comb-proyecto" required
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-icps-cyan">
+              <option value="">Cargando obras...</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="comb-vehiculo-select" class="block text-xs font-bold uppercase text-gray-300 mb-1">Vehículo Flota</label>
+              <select id="comb-vehiculo-select"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-icps-cyan">
+                <option value="">— Patente externa —</option>
+              </select>
+            </div>
+            <div>
+              <label for="comb-patente" class="block text-xs font-bold uppercase text-gray-300 mb-1">Patente (6 Car.) *</label>
+              <input id="comb-patente" type="text" maxlength="6" required placeholder="HKPL41"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-gray-900 border border-gray-700 text-white font-mono uppercase text-sm focus:outline-none focus:border-icps-cyan" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="relative">
+              <label for="comb-sc-rut" class="block text-xs font-bold uppercase text-gray-300 mb-1">RUT Servicentro</label>
+              <input id="comb-sc-rut" type="text" placeholder="Ej: 76.123.456-7"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-gray-900 border border-gray-700 text-white font-mono text-sm focus:outline-none focus:border-icps-cyan" />
+              <div id="comb-sc-sugerencias"
+                class="hidden absolute left-0 right-0 mt-1 rounded-2xl bg-gray-950 border border-icps-cyan/50 shadow-2xl max-h-44 overflow-y-auto z-30"></div>
+            </div>
+            <div>
+              <label for="comb-sc-nombre" class="block text-xs font-bold uppercase text-gray-300 mb-1">Nombre Servicentro</label>
+              <input id="comb-sc-nombre" type="text" placeholder="Copec / Shell / Petrobras"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-icps-cyan" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="comb-tipo" class="block text-xs font-bold uppercase text-gray-300 mb-1">Combustible *</label>
+              <select id="comb-tipo"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-gray-900 border border-gray-700 text-white text-sm focus:outline-none focus:border-icps-cyan">
+                <option value="Petroleo Diesel">Petróleo Diésel</option>
+                <option value="Gasolina 93">Gasolina 93</option>
+                <option value="Gasolina 95">Gasolina 95</option>
+                <option value="Gasolina 97">Gasolina 97</option>
+              </select>
+            </div>
+            <div>
+              <label for="comb-km" class="block text-xs font-bold uppercase text-gray-300 mb-1">Kilometraje *</label>
+              <input id="comb-km" type="number" min="0" step="1" required placeholder="Ej: 124500"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-gray-900 border border-gray-700 text-white font-mono text-sm focus:outline-none focus:border-icps-cyan" />
+              <p id="comb-km-ref" class="text-[10px] text-icps-cyan mt-1">Último KM registrado: —</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="comb-litros" class="block text-xs font-bold uppercase text-gray-300 mb-1">Litros *</label>
+              <input id="comb-litros" type="number" min="0.01" step="0.01" required placeholder="Ej: 45.5"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-gray-900 border border-gray-700 text-white font-mono text-sm focus:outline-none focus:border-icps-cyan" />
+            </div>
+            <div>
+              <label for="comb-monto" class="block text-xs font-bold uppercase text-gray-300 mb-1">Monto Total ($) *</label>
+              <input id="comb-monto" type="number" min="1" step="1" required placeholder="Ej: 52000"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-gray-900 border border-gray-700 text-white font-mono text-sm focus:outline-none focus:border-icps-cyan" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="comb-boleta" class="block text-xs font-bold uppercase text-gray-300 mb-1">N° Boleta / Factura</label>
+              <input id="comb-boleta" type="text" placeholder="Opcional"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-gray-900 border border-gray-700 text-white font-mono text-sm focus:outline-none focus:border-icps-cyan" />
+            </div>
+            <div>
+              <label for="comb-fecha" class="block text-xs font-bold uppercase text-gray-300 mb-1">Fecha Carga *</label>
+              <input id="comb-fecha" type="date" required
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-gray-900 border border-gray-700 text-white font-mono text-sm focus:outline-none focus:border-icps-cyan" />
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2.5 p-3 rounded-2xl bg-gray-900/90 border border-gray-800 text-xs text-gray-200 cursor-pointer">
+            <input id="comb-pagado-caja" type="checkbox" class="rounded bg-gray-800 border-gray-600 text-icps-green" />
+            <span>Pagado con mi Caja Chica vigente (se imputa sin doble conteo)</span>
+          </label>
+
+          <p id="comb-mensaje" class="hidden text-xs rounded-xl p-3"></p>
+
+          <button type="submit" id="btn-guardar-combustible"
+            class="w-full py-3.5 rounded-2xl font-black text-sm text-icps-dark bg-gradient-to-r from-icps-cyan to-icps-green active:scale-[0.99] transition shadow-lg">
+            Guardar Carga de Combustible
+          </button>
+        </form>
+      </section>
+
+      <section class="panel-card rounded-3xl p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-extrabold text-white">Mis Cargas Registradas</h2>
+            <p id="comb-subtitulo-recientes" class="text-[11px] text-gray-400">Cargando usuario...</p>
+          </div>
+          <span class="text-[10px] text-gray-400">Solo tus registros</span>
+        </div>
+        <div id="comb-lista-recientes" class="space-y-2 text-xs text-gray-400">
+          Sin cargas registradas con tu usuario.
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <div id="movil-footer-slot"></div>
+  <div id="movil-bottom-nav-slot"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/nav-movil.js"></script>
+  <script src="js/movil-combustible.js"></script>
+</body>
+</html>
