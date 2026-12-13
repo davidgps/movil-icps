@@ -9,6 +9,11 @@
   "icons": [
     {
       "src": "icono-icps.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icono-icps.png",
       "sizes": "512x512",
       "type": "image/png"
     }
