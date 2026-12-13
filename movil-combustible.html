@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0B1120" />
   <title>ICPS SpA | Combustible Móvil - DPS Software</title>
+  <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/x-icon" href="icono-icps.ico" />
   <link rel="icon" type="image/png" href="icono-icps.png" />
+  <link rel="apple-touch-icon" href="icono-icps.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
@@ -31,6 +33,7 @@
       background-color: #0B1120;
       color: #F3F4F6;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
     }
     .panel-card {
       background: rgba(17, 24, 39, 0.96);
@@ -46,6 +49,11 @@
   <main class="max-w-lg mx-auto w-full px-4 py-4 space-y-4 flex-1">
 
     <div id="movil-sin-permiso" class="hidden panel-card rounded-3xl p-6 text-center space-y-3">
+      <div class="w-12 h-12 rounded-2xl bg-red-500/15 border border-red-500/40 text-red-400 flex items-center justify-center mx-auto">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z" />
+        </svg>
+      </div>
       <h1 class="text-lg font-black text-white">Sin Permiso de Combustible</h1>
       <p class="text-xs text-gray-400">Tu usuario no tiene habilitado el módulo móvil de cargas de combustible.</p>
       <a href="movil.html" class="inline-block px-4 py-2.5 rounded-2xl text-xs font-bold text-icps-dark bg-gradient-to-r from-icps-cyan to-icps-green">
@@ -55,12 +63,19 @@
 
     <div id="movil-contenido" class="space-y-4">
       <section class="panel-card rounded-3xl p-5 space-y-4">
-        <div>
-          <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-icps-green/15 text-icps-green">
-            Módulo Combustible · Terreno
-          </span>
-          <h1 class="text-lg font-black text-white mt-1">Registrar Carga de Combustible</h1>
-          <p class="text-xs text-gray-400">Patente de 6 caracteres, servicentro con filtro predictivo y kilometraje</p>
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-icps-green/15 border border-icps-green/40 flex items-center justify-center text-icps-green shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <div>
+            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-icps-green/15 text-icps-green">
+              Módulo Combustible · Terreno
+            </span>
+            <h1 class="text-lg font-black text-white mt-0.5">Registrar Carga de Combustible</h1>
+            <p class="text-xs text-gray-400">Patente de 6 caracteres, servicentro con filtro predictivo y kilometraje</p>
+          </div>
         </div>
 
         <form id="form-combustible-movil" class="space-y-3.5" autocomplete="off">
@@ -80,10 +95,12 @@
                 <option value="">— Patente externa —</option>
               </select>
             </div>
-            <div>
+            <div class="relative">
               <label for="comb-patente" class="block text-xs font-bold uppercase text-gray-300 mb-1">Patente (6 Car.) *</label>
               <input id="comb-patente" type="text" maxlength="6" required placeholder="HKPL41"
                 class="w-full px-3.5 py-2.5 rounded-2xl bg-gray-900 border border-gray-700 text-white font-mono uppercase text-sm focus:outline-none focus:border-icps-cyan" />
+              <div id="comb-pat-sugerencias"
+                class="hidden absolute left-0 right-0 mt-1 rounded-2xl bg-gray-950 border border-icps-cyan/50 shadow-2xl max-h-44 overflow-y-auto z-30"></div>
             </div>
           </div>
 
@@ -170,7 +187,7 @@
           <span class="text-[10px] text-gray-400">Solo tus registros</span>
         </div>
         <div id="comb-lista-recientes" class="space-y-2 text-xs text-gray-400">
-          Sin cargas registradas con tu usuario.
+          Consultando registros en Supabase...
         </div>
       </section>
     </div>
